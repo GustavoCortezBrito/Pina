@@ -10,7 +10,8 @@
 ## 5.2 Mapa de telas
 
 ```
-/                               Site público: vitrine de imóveis disponíveis (sem login)
+/                               Site público: vídeo, destaques, lista de imóveis disponíveis (sem login; docs/09)
+/alugar/[tipo]                  Página pública de um tipo (casas, apartamentos, kitnets, salas comerciais...)
 /imovel/[id]                    Página pública de um imóvel (fotos, valor, contato por WhatsApp)
 /login                          Acesso da equipe (ícone de cadeado no cabeçalho do site)
 /painel                         Dashboard (início do sistema, depois do login)

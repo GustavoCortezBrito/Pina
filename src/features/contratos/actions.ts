@@ -295,6 +295,13 @@ export async function encerrarContrato(input: unknown) {
         });
 
         await tx.imovel.update({ where: { id: contrato.imovelId }, data: { status: dados.statusImovelApos } });
+        // Voltou a ficar disponível: reaparece no topo da lista do site (se não estiver oculto).
+        if (dados.statusImovelApos === "DISPONIVEL") {
+          await tx.imovel.updateMany({
+            where: { id: contrato.imovelId, publicadoNoSite: true },
+            data: { publicadoEm: new Date() },
+          });
+        }
       });
 
       await audit({

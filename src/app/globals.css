@@ -17,7 +17,9 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  /* Site público: a mesma Inter do sistema de gestão, com títulos mais soltos e pesos médios. */
+  --font-display: var(--font-sans);
+  --font-label: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -65,6 +67,24 @@
   --animate-ken-burns: ken-burns 24s ease-out both;
   --animate-pulse-dot: pulse-dot 2s ease-out infinite;
   --animate-fade-in: fade-in 0.6s ease-out both;
+}
+
+/* Paleta do site público: preto de galeria com subtom quente do bordado da logo, areia para textos
+   secundários e papel para botões/pílula. O laranja da marca continua vindo de --brand/--primary. */
+@theme {
+  --color-ink-950: #0b0908;
+  --color-ink-900: #110e0c;
+  --color-ink-850: #171310;
+  --color-ink-800: #1e1915;
+  --color-ink-700: #2b241e;
+  --color-sand-50: #f7f4ef;
+  --color-sand-100: #ebe6de;
+  --color-sand-200: #d9d2c7;
+  --color-sand-300: #bfb7aa;
+  --color-sand-400: #a0978a;
+  --color-sand-500: #756d62;
+  --color-paper: #f4f1ec;
+  --ease-atelier: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @keyframes ken-burns {
@@ -337,7 +357,201 @@
   }
 }
 
+/* ================= Site público: design "Atelier" =================
+   Linguagem de site de hypercar (referência: bugatti.com): preto de galeria, vídeo/imagem em tela cheia,
+   títulos condensados em caixa-alta, rótulos em mono, painéis de linha fina e números gigantes.
+   Tudo fica dentro de .atelier, então o painel interno não muda. Documentação: docs/09-site-publico.md */
+.atelier {
+  --at-bg: #0b0908;
+  --at-line: rgb(255 255 255 / 0.12);
+  /* O site é sempre escuro: os tokens do shadcn acompanham o preto de galeria. */
+  --background: #0b0908;
+  --foreground: #f4f1ec;
+  --card: #14110e;
+  --card-foreground: #f4f1ec;
+  --muted: #1e1915;
+  --muted-foreground: #a0978a;
+  --border: rgb(255 255 255 / 0.12);
+  --input: rgb(255 255 255 / 0.18);
+  --accent: #231d17;
+  --secondary: #1e1915;
+  background: var(--at-bg);
+  color: var(--foreground);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+html:has(.atelier) {
+  background: #0b0908;
+  color-scheme: dark;
+  scroll-padding-top: 6rem; /* a pílula fixa não cobre âncoras nem foco */
+  scrollbar-gutter: stable; /* travar a rolagem (menu aberto) não desloca a página */
+}
+html:has(.atelier) body {
+  background: #0b0908;
+}
+/* Com o Lenis ativo, ele mesmo suaviza: o smooth nativo brigaria com o scrollTo por quadro. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+html.lenis:has(.atelier) {
+  scroll-behavior: auto;
+}
+.atelier :where(h1, h2, h3, h4) {
+  font-family: inherit;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+.atelier :where(p) {
+  text-wrap: pretty;
+}
+.atelier ::selection {
+  background: color-mix(in oklch, var(--brand) 55%, transparent);
+  color: #fff;
+}
+.atelier :focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@layer components {
+  /* Rótulo mono em caixa-alta: menu, abas, legendas de dados. */
+  .label-mono {
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-sand-300);
+  }
+  /* Corpo em mono (parágrafos sobre imagem, como na referência). */
+  .body-mono {
+    font-family: inherit;
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    letter-spacing: 0;
+  }
+  /* Painel de borda fina (números, preço, filtros). */
+  .panel-line {
+    background: var(--color-ink-850);
+    border: 1px solid rgb(255 255 255 / 0.12);
+    border-radius: 8px;
+  }
+  .btn-paper,
+  .btn-brand,
+  .btn-line {
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    transition:
+      background-color 0.18s var(--ease-atelier),
+      border-color 0.18s var(--ease-atelier),
+      transform 0.16s var(--ease-atelier);
+  }
+  /* Botão principal: laranja da marca. */
+  .btn-brand {
+    background: var(--brand);
+    color: oklch(0.17 0.02 50);
+  }
+  .btn-brand:hover {
+    background: color-mix(in oklch, var(--brand) 88%, white);
+  }
+  /* Botão sólido claro (estilo da pílula da referência). */
+  .btn-paper {
+    background: var(--color-paper);
+    color: var(--color-ink-950);
+  }
+  .btn-paper:hover {
+    background: #fff;
+  }
+  /* Contorno. */
+  .btn-line {
+    background: transparent;
+    border: 1px solid rgb(255 255 255 / 0.35);
+    color: var(--color-paper);
+  }
+  .btn-line:hover {
+    background: rgb(255 255 255 / 0.1);
+    border-color: rgb(255 255 255 / 0.7);
+  }
+  .btn-paper:active,
+  .btn-brand:active,
+  .btn-line:active {
+    transform: scale(0.97);
+  }
+}
+
+/* Tela de carregamento (CSS puro: começa no 1º paint, antes da hidratação).
+   Linha do tempo: traço 0–0,8 s · preenchimento 0,5–0,9 s · cortina sobe 1,1–1,6 s. */
+.at-loader {
+  animation: at-loader-lift 520ms var(--ease-atelier) 1100ms both;
+}
+.at-loader-traco {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: at-loader-draw 700ms cubic-bezier(0.77, 0, 0.175, 1) both;
+}
+.at-loader-traco-1 {
+  animation-delay: 120ms;
+}
+.at-loader-traco-2 {
+  animation-delay: 260ms;
+}
+.at-loader-nome {
+  animation: at-loader-rise 360ms var(--ease-atelier) 300ms both;
+}
+.at-loader-barra {
+  transform-origin: left;
+  animation: at-loader-progress 1050ms linear both;
+}
+@keyframes at-loader-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes at-loader-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes at-loader-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes at-loader-lift {
+  to {
+    transform: translateY(-100%);
+    visibility: hidden;
+  }
+}
+@keyframes at-loader-fade-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  /* Carregamento: sem desenho nem cortina — a marca aparece parada e a tela some num fade curto. */
+  .at-loader {
+    animation: at-loader-fade-out 200ms var(--ease-atelier) 1100ms both !important;
+  }
+  .at-loader-traco {
+    stroke-dashoffset: 0 !important;
+  }
   *,
   *::before,
   *::after {

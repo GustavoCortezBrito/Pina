@@ -59,7 +59,8 @@ export async function criarImovel(input: unknown) {
       const dados = imovelSchema.parse(input);
       await garantirCodigoLivre(dados.codigo);
 
-      const imovel = await db.imovel.create({ data: paraBanco(dados) });
+      // Imóvel novo já aparece no site assim que estiver Disponível (a coluna publicadoNoSite é true por padrão).
+      const imovel = await db.imovel.create({ data: { ...paraBanco(dados), publicadoEm: new Date() } });
       await audit({
         usuarioId: user.id,
         acao: "CREATE",
@@ -89,7 +90,9 @@ export async function atualizarImovel(id: string, input: unknown) {
 
       const antes = await db.imovel.findUnique({ where: { id } });
       const novos = paraBanco(dados);
-      await db.imovel.update({ where: { id }, data: novos });
+      // Voltou a ficar Disponível: sobe para o topo da vitrine.
+      const voltouDisponivel = antes?.status !== "DISPONIVEL" && dados.status === "DISPONIVEL";
+      await db.imovel.update({ where: { id }, data: voltouDisponivel ? { ...novos, publicadoEm: new Date() } : novos });
       await audit({
         usuarioId: user.id,
         acao: "UPDATE",
@@ -119,7 +122,9 @@ export async function alterarStatusImovel(input: unknown) {
         );
       }
 
-      await db.imovel.update({ where: { id }, data: { status } });
+      const atual = await db.imovel.findUnique({ where: { id }, select: { status: true } });
+      const voltouDisponivel = atual?.status !== "DISPONIVEL" && status === "DISPONIVEL";
+      await db.imovel.update({ where: { id }, data: voltouDisponivel ? { status, publicadoEm: new Date() } : { status } });
       await audit({
         usuarioId: user.id,
         acao: "UPDATE_STATUS",
@@ -172,6 +177,6 @@ export async function alterarPublicacaoImovel(id: string, publicado: boolean) {
         entidadeId: imovelId,
       });
     },
-    { message: publicado ? "Imóvel publicado no site." : "Imóvel removido do site." },
+    { message: publicado ? "Imóvel volta a aparecer no site quando estiver disponível." : "Imóvel escondido do site." },
   );
 }

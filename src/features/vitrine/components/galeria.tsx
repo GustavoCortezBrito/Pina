@@ -24,7 +24,7 @@ export function GaleriaVitrine({ fotos, titulo }: { fotos: Foto[]; titulo: strin
 
   if (total === 0) {
     return (
-      <div className="flex aspect-[16/9] items-center justify-center rounded-[2rem] bg-gradient-to-br from-muted to-accent text-muted-foreground">
+      <div className="flex aspect-[16/9] items-center justify-center rounded-md bg-ink-850 text-sand-500">
         <ImageIcon className="size-12 opacity-50" />
       </div>
     );
@@ -43,7 +43,7 @@ export function GaleriaVitrine({ fotos, titulo }: { fotos: Foto[]; titulo: strin
             const el = e.currentTarget;
             setSlide(Math.round(el.scrollLeft / el.clientWidth));
           }}
-          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto sm:rounded-[1.75rem]"
+          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto sm:rounded-md"
         >
           {fotos.map((f, i) => (
             <button
@@ -83,7 +83,7 @@ export function GaleriaVitrine({ fotos, titulo }: { fotos: Foto[]; titulo: strin
       {/* Computador: mosaico */}
       <div
         className={cn(
-          "relative hidden h-[30rem] gap-2.5 overflow-hidden rounded-[2rem] md:grid lg:h-[34rem]",
+          "relative hidden h-[30rem] gap-2 overflow-hidden rounded-md md:grid lg:h-[34rem]",
           visiveis.length === 1 ? "grid-cols-1" : "grid-cols-4 grid-rows-2",
         )}
       >
@@ -119,7 +119,7 @@ export function GaleriaVitrine({ fotos, titulo }: { fotos: Foto[]; titulo: strin
               />
               <span className="absolute inset-0 bg-black/0 transition-colors duration-300 group-hover:bg-black/15" />
               {ultima && (
-                <span className="absolute inset-0 flex items-center justify-center bg-black/55 font-display text-3xl font-medium text-white backdrop-blur-[2px]">
+                <span className="absolute inset-0 flex items-center justify-center bg-black/60 font-display text-4xl font-medium  text-white backdrop-blur-[2px]">
                   +{restantes} fotos
                 </span>
               )}
@@ -131,7 +131,7 @@ export function GaleriaVitrine({ fotos, titulo }: { fotos: Foto[]; titulo: strin
             type="button"
             onClick={() => setAberta(0)}
             id="galeria-ver-todas"
-            className="absolute right-5 bottom-5 inline-flex items-center gap-2 rounded-full bg-white/95 px-4 py-2.5 text-sm font-semibold text-neutral-900 shadow-xl transition-all hover:-translate-y-0.5 hover:bg-white"
+            className="btn-paper absolute right-5 bottom-5 inline-flex items-center gap-2 rounded-md px-4 py-3 shadow-xl"
           >
             <GridIcon className="size-4" /> Ver todas as {total} fotos
           </button>

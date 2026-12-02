@@ -1,128 +1,121 @@
-import { ArrowUpRightIcon, LockKeyholeIcon, MapPinIcon } from "lucide-react";
-import type { Metadata } from "next";
-import { Fraunces } from "next/font/google";
-import Link from "next/link";
-import { Logo } from "@/components/brand/logo";
-import { AnimacaoProvider, Revelar } from "@/features/vitrine/components/animacao";
-import { VitrineHeader } from "@/features/vitrine/components/vitrine-header";
-import { WhatsappIcon } from "@/features/vitrine/components/whatsapp-icon";
+import type { Metadata, Viewport } from "next";
+import { AnimacaoProvider } from "@/features/vitrine/components/animacao";
+import { Cabecalho } from "@/features/vitrine/components/cabecalho";
+import { JsonLd } from "@/features/vitrine/components/json-ld";
+import { Rodape } from "@/features/vitrine/components/rodape";
+import { WhatsappFlutuante } from "@/features/vitrine/components/whatsapp-flutuante";
+import { IMAGEM_PADRAO, NOME_DO_SITE } from "@/features/vitrine/metadata";
+import { resumoVitrine } from "@/features/vitrine/queries";
+import { separarCidade, TIPOS_PUBLICOS } from "@/features/vitrine/tipos";
 import { formatarWhatsapp, linkWhatsapp } from "@/features/vitrine/whatsapp";
+import { grafoDoSite } from "@/lib/seo";
 import { getSession } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
-// Serifada elegante só nos títulos do site; o painel interno continua com Inter.
-const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", style: ["normal", "italic"] });
+const DESCRICAO =
+  "Casas, apartamentos, kitnets e salas comerciais para alugar em Barretos/SP. Fotos reais, valor do aluguel à vista e atendimento direto pelo WhatsApp.";
 
 export const metadata: Metadata = {
-  title: { default: "Pina's Empreendimentos", template: "%s · Pina's Empreendimentos" },
-  openGraph: { siteName: "Pina's Empreendimentos", locale: "pt_BR", type: "website" },
+  title: { default: `Imóveis para alugar em Barretos/SP | ${NOME_DO_SITE}`, template: `%s | ${NOME_DO_SITE}` },
+  description: DESCRICAO,
+  applicationName: NOME_DO_SITE,
+  authors: [{ name: NOME_DO_SITE }],
+  creator: NOME_DO_SITE,
+  publisher: NOME_DO_SITE,
+  category: "real estate",
+  keywords: [
+    "imóveis para alugar em Barretos",
+    "aluguel de casas em Barretos",
+    "apartamentos para alugar em Barretos",
+    "salas comerciais para alugar em Barretos",
+    "kitnets para alugar em Barretos",
+    "imobiliária em Barretos",
+    "Pina's Empreendimentos",
+  ],
+  formatDetection: { telephone: true, address: false, email: false },
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: NOME_DO_SITE,
+    url: "/",
+    title: `Imóveis para alugar em Barretos/SP | ${NOME_DO_SITE}`,
+    description: DESCRICAO,
+    images: [IMAGEM_PADRAO],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `Imóveis para alugar em Barretos/SP | ${NOME_DO_SITE}`,
+    description: DESCRICAO,
+    images: [IMAGEM_PADRAO.url],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
+  },
+  other: { "geo.region": "BR-SP", "geo.placename": "Barretos" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b0908",
+  colorScheme: "dark",
 };
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const [{ site, locador }, session] = await Promise.all([getSettings(), getSession()]);
+  const [{ site, locador }, session, resumo] = await Promise.all([getSettings(), getSession(), resumoVitrine()]);
   const whats = linkWhatsapp(site.whatsapp);
-  const cidade = locador.cidade || "Barretos/SP";
+  const textoCidade = locador.cidade || "Barretos/SP";
+  const { cidade, uf } = separarCidade(textoCidade);
   const logado = Boolean(session);
+  const whatsappRotulo = site.whatsapp ? formatarWhatsapp(site.whatsapp) : null;
+  // Só linka as páginas de tipo que têm imóvel disponível (página vazia não ajuda ninguém).
+  const tipos = TIPOS_PUBLICOS.filter((t) => (resumo.porTipo[t.tipo] ?? 0) > 0).map((t) => ({ slug: t.slug, plural: t.plural }));
 
   return (
     <AnimacaoProvider>
-      {/* Sem JavaScript as animações de entrada não rodam: garante que nada fique escondido (o HTML já
-          traz o estado inicial de cada animação no atributo style). */}
+      {/* Sem JavaScript as animações de entrada não rodam: garante que nada fique escondido (o HTML já traz o
+          estado inicial de cada animação no atributo style). */}
       <noscript>
         <style>
           {'[data-revelar],[style*="opacity:0"],[style*="opacity: 0"],[style*="translate"]{opacity:1!important;transform:none!important}'}
         </style>
       </noscript>
 
-      <div className={cn("flex min-h-svh flex-col bg-background", fraunces.variable)}>
-        <VitrineHeader whats={whats} logado={logado} />
+      <JsonLd
+        dados={grafoDoSite({
+          nome: NOME_DO_SITE,
+          descricao: `${site.chamada || DESCRICAO} Fotos reais e atendimento direto pelo WhatsApp.`,
+          cidade,
+          uf,
+          logo: "/site/logo-512.png",
+          imagem: IMAGEM_PADRAO.url,
+          whatsapp: site.whatsapp || undefined,
+        })}
+      />
+
+      <div className={cn("atelier dark relative flex min-h-svh flex-col")}>
+        <a
+          href="#conteudo"
+          className="label-mono sr-only z-[100] rounded-md bg-paper px-4 py-3 !text-ink-950 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        >
+          Pular para o conteúdo
+        </a>
+
+        <Cabecalho
+          whats={whats}
+          logado={logado}
+          menu={{ nome: NOME_DO_SITE, cidade: textoCidade, whatsappRotulo, tipos }}
+        />
 
         <div className="flex-1">{children}</div>
 
-        <footer id="contato" className="surface-brand relative mt-24 overflow-hidden">
-          <span
-            aria-hidden
-            className="pointer-events-none absolute -top-40 left-1/2 size-[36rem] -translate-x-1/2 rounded-full bg-primary/15 blur-3xl"
-          />
-          <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent" />
+        <Rodape
+          dados={{ nome: locador.nome || NOME_DO_SITE, cidade: textoCidade, whats, whatsappRotulo, tipos, logado }}
+        />
 
-          <Revelar y={24}>
-            <div className="relative mx-auto grid max-w-7xl gap-12 px-4 pt-16 pb-10 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
-              <div className="space-y-5">
-                <Logo className="text-white [&_.text-muted-foreground]:text-white/55 [&_svg]:size-10" />
-                <p className="max-w-sm leading-relaxed text-white/65">{site.chamada}</p>
-                {whats && (
-                  <a
-                    href={whats}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn-whatsapp inline-flex h-12 items-center gap-2 rounded-full px-6 font-semibold transition-all hover:-translate-y-0.5"
-                  >
-                    <WhatsappIcon /> Fale com a gente
-                  </a>
-                )}
-              </div>
-
-              <nav aria-label="Rodapé" className="space-y-4">
-                <h2 className="text-xs font-semibold tracking-[0.2em] text-primary uppercase">Navegue</h2>
-                <ul className="space-y-3 text-white/75">
-                  {[
-                    { href: "/#imoveis", rotulo: "Imóveis disponíveis" },
-                    { href: "/#como-funciona", rotulo: "Como funciona" },
-                  ].map((l) => (
-                    <li key={l.href}>
-                      <Link href={l.href} className="group inline-flex items-center gap-1 transition-colors hover:text-white">
-                        {l.rotulo}
-                        <ArrowUpRightIcon className="size-3.5 -translate-x-1 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
-                      </Link>
-                    </li>
-                  ))}
-                  <li>
-                    <Link
-                      href={logado ? "/painel" : "/login"}
-                      className="group inline-flex items-center gap-2 transition-colors hover:text-white"
-                    >
-                      <LockKeyholeIcon className="size-4 text-primary" />
-                      {logado ? "Abrir o painel" : "Acesso da equipe"}
-                    </Link>
-                  </li>
-                </ul>
-              </nav>
-
-              <div className="space-y-4">
-                <h2 className="text-xs font-semibold tracking-[0.2em] text-primary uppercase">Contato</h2>
-                <ul className="space-y-3 text-white/75">
-                  {site.whatsapp && (
-                    <li>
-                      <a
-                        href={whats ?? undefined}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-2.5 transition-colors hover:text-white"
-                      >
-                        <WhatsappIcon className="size-4 text-[#25D366]" />
-                        {formatarWhatsapp(site.whatsapp)}
-                      </a>
-                    </li>
-                  )}
-                  <li className="inline-flex items-center gap-2.5">
-                    <MapPinIcon className="size-4 text-primary" /> {cidade}
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </Revelar>
-
-          <div className="relative border-t border-white/10">
-            <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-sm text-white/45 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-              <p>
-                © {new Date().getFullYear()} {locador.nome || "Pina's Empreendimentos"}. Todos os direitos reservados.
-              </p>
-              <p>Imóveis para alugar em {cidade}</p>
-            </div>
-          </div>
-        </footer>
+        {whats && <WhatsappFlutuante whats={whats} />}
       </div>
     </AnimacaoProvider>
   );

@@ -1,297 +1,164 @@
 "use client";
 
-import { ArrowDownIcon, ArrowUpRightIcon, BedDoubleIcon, CameraIcon, MapPinIcon, RulerIcon, ShowerHeadIcon } from "lucide-react";
-import { useMotionTemplate, useMotionValue, useScroll, useSpring, useTransform } from "motion/react";
+import { useScroll, useTransform } from "motion/react";
 import * as m from "motion/react-m";
-import Link from "next/link";
 import * as React from "react";
-import { TIPO_IMOVEL } from "@/lib/labels";
-import { formatBRL } from "@/lib/money";
-import { cn } from "@/lib/utils";
-import type { ImovelVitrine } from "../queries";
+import { LogoMark } from "@/components/brand/logo";
 import { Contador, EASE } from "./animacao";
+import { haveraCarregamento } from "./carregando";
+import { FundoMidia } from "./fundo-midia";
 import { WhatsappIcon } from "./whatsapp-icon";
 
-const TITULO: Array<{ texto: string; destaque?: boolean }> = [
-  { texto: "O" },
-  { texto: "lugar" },
-  { texto: "certo" },
-  { texto: "para" },
-  { texto: "viver", destaque: true },
-  { texto: "e" },
-  { texto: "trabalhar", destaque: true },
-];
-
-/** Sublinhado desenhado à mão sob as palavras em destaque. */
-function Sublinhado({ atraso }: { atraso: number }) {
-  return (
-    <svg
-      viewBox="0 0 200 12"
-      preserveAspectRatio="none"
-      aria-hidden
-      className="pointer-events-none absolute inset-x-0 -bottom-[0.06em] h-[0.2em] w-full overflow-visible"
-    >
-      <m.path
-        d="M2 8 C 34 2, 70 11, 104 6 S 168 3, 198 7"
-        fill="none"
-        stroke="var(--brand)"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-        initial={{ pathLength: 0, opacity: 0 }}
-        animate={{ pathLength: 1, opacity: 1 }}
-        transition={{ delay: atraso, duration: 0.9, ease: EASE }}
-      />
-    </svg>
-  );
-}
-
-function Palavra({ texto, destaque, i }: { texto: string; destaque?: boolean; i: number }) {
-  const atraso = 0.3 + i * 0.08;
-  return (
-    <span className="relative inline-block">
-      <span className="inline-block overflow-hidden pb-[0.16em] align-bottom [margin-bottom:-0.16em]">
-        <m.span
-          className={cn("inline-block", destaque && "text-gradient-brand pr-[0.08em] font-normal italic")}
-          initial={{ y: "118%", rotate: 5 }}
-          animate={{ y: "0%", rotate: 0 }}
-          transition={{ delay: atraso, duration: 0.95, ease: EASE }}
-        >
-          {texto}
-        </m.span>
-      </span>
-      {destaque && <Sublinhado atraso={atraso + 0.7} />}
-    </span>
-  );
-}
-
+/**
+ * Primeira tela: vídeo em tela cheia, símbolo da marca, o título da página (H1) e dois botões. Mesma economia
+ * da referência: pouca coisa, bem grande, sobre a imagem. A entrada começa quando a cortina da tela de marca
+ * sobe (ou na hora, quando ela não aparece). Ao rolar, o fundo desliza mais devagar que o texto.
+ */
 export function Hero({
   total,
   cidade,
   chamada,
   whats,
-  destaque,
+  poster,
+  video,
 }: {
   total: number;
+  /** "Barretos/SP" */
   cidade: string;
   chamada: string;
   whats: string | null;
-  destaque: ImovelVitrine | null;
+  poster: string;
+  video?: string;
 }) {
   const ref = React.useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const yFundo = useTransform(scrollYProgress, [0, 1], ["0%", "18%"]);
-  const escalaFundo = useTransform(scrollYProgress, [0, 1], [1.06, 1.2]);
-  const yTexto = useTransform(scrollYProgress, [0, 1], ["0%", "-8%"]);
-  const yDestaque = useTransform(scrollYProgress, [0, 1], ["0%", "-22%"]);
+  const [inicio] = React.useState(() => (haveraCarregamento() ? 1.0 : 0.15));
+  // Direto pela rolagem da janela (o Hero é o topo da página): com `target`, o scroll-padding do <html> deslocaria
+  // a conta e o texto já começaria um pouco apagado.
+  const { scrollY } = useScroll();
+  const yFundo = useTransform(scrollY, [0, 1000], ["0%", "14%"]);
+  const yTexto = useTransform(scrollY, [0, 900], ["0px", "-70px"]);
+  const opacidadeTexto = useTransform(scrollY, [0, 560], [1, 0]);
 
-  // Holofote laranja que segue o mouse (só faz efeito em telas com mouse).
-  const px = useMotionValue(74);
-  const py = useMotionValue(28);
-  const sx = useSpring(px, { stiffness: 45, damping: 18 });
-  const sy = useSpring(py, { stiffness: 45, damping: 18 });
-  const holofote = useMotionTemplate`radial-gradient(560px circle at ${sx}% ${sy}%, color-mix(in oklch, var(--brand) 24%, transparent), transparent 62%)`;
-
-  function aoMover(e: React.PointerEvent<HTMLElement>) {
-    if (e.pointerType !== "mouse") return;
-    const r = e.currentTarget.getBoundingClientRect();
-    px.set(((e.clientX - r.left) / r.width) * 100);
-    py.set(((e.clientY - r.top) / r.height) * 100);
-  }
-
-  const foto = destaque?.arquivos[0]?.id;
+  const cidadeCurta = cidade.split("/")[0]?.trim() || cidade;
+  const linhas = ["Imóveis para alugar", `em ${cidadeCurta}`];
 
   return (
-    <m.section
+    <section
       ref={ref}
-      onPointerMove={aoMover}
-      className="relative isolate -mt-20 flex min-h-[min(60rem,94svh)] items-center overflow-hidden bg-surface-strong text-white"
+      id="hero"
+      className="relative flex min-h-[min(38rem,68svh)] items-center justify-center overflow-hidden bg-black"
     >
-      <m.div aria-hidden style={{ y: yFundo, scale: escalaFundo }} className="absolute inset-0 -z-10">
-        <img
-          src="/site/hero.webp"
-          alt=""
-          fetchPriority="high"
-          className="size-full object-cover object-[70%_center]"
+      <m.div
+        className="absolute inset-0"
+        style={{ y: yFundo }}
+        initial={{ scale: 1.06 }}
+        animate={{ scale: 1 }}
+        transition={{ duration: 2.2, delay: inicio - 0.2, ease: EASE }}
+      >
+        <FundoMidia
+          poster={poster}
+          video={video}
+          alt="Casa moderna ao entardecer, com piscina e janelas iluminadas"
+          prioridade
         />
       </m.div>
-      <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-[oklch(0.12_0.01_50)] via-[oklch(0.12_0.01_50/0.78)] to-[oklch(0.12_0.01_50/0.25)]" />
-      <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[oklch(0.12_0.01_50)] via-transparent to-black/45" />
-      <m.span aria-hidden style={{ backgroundImage: holofote }} className="pointer-events-none absolute inset-0 -z-10 hidden mix-blend-screen md:block" />
-      <span aria-hidden className="bg-grain pointer-events-none absolute inset-0 -z-10 opacity-[0.07] mix-blend-overlay" />
-      <m.span
+
+      {/* Véus: topo para o cabeçalho, base para a leitura, e um escurecido geral para o texto branco. */}
+      <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/10 to-black/85" />
+      <div aria-hidden className="absolute inset-0 bg-black/30" />
+      <div
         aria-hidden
-        animate={{ x: [0, 40, 0], y: [0, -30, 0], scale: [1, 1.12, 1] }}
-        transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
-        className="pointer-events-none absolute -bottom-40 -left-32 -z-10 size-[30rem] rounded-full bg-primary/25 blur-[110px]"
+        className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgb(0_0_0/0.45)_100%)]"
       />
 
-      <div className="mx-auto grid w-full max-w-7xl items-center gap-14 px-4 pt-36 pb-56 sm:px-6 sm:pt-40 lg:grid-cols-[1.3fr_0.7fr] lg:pb-60">
-        <m.div style={{ y: yTexto }} className="max-w-3xl">
-          <m.p
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: EASE }}
-            className="glass-dark inline-flex items-center gap-2.5 rounded-full py-1.5 pr-4 pl-2 text-sm font-medium text-white/90"
-          >
-            <span className="flex size-6 items-center justify-center rounded-full bg-emerald-400/15">
-              <span className="size-2 animate-pulse-dot rounded-full bg-emerald-400 text-emerald-400" />
+      <m.div
+        style={{ y: yTexto, opacity: opacidadeTexto }}
+        className="relative z-10 flex flex-col items-center px-6 pt-28 pb-14 text-center"
+      >
+        <m.div
+          initial={{ opacity: 0, scale: 0.85 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.9, delay: inicio, ease: EASE }}
+        >
+          <LogoMark className="size-12 text-brand drop-shadow-[0_8px_30px_rgb(0_0_0/0.6)]" />
+        </m.div>
+
+        <m.p
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: inicio + 0.1, ease: EASE }}
+          className="label-mono mt-5 !text-white/85"
+        >
+          Pina&apos;s Empreendimentos · {cidade}
+        </m.p>
+
+        <h1 className="mt-6 max-w-6xl text-[clamp(2.5rem,6vw,5.25rem)] font-semibold leading-[1.02] text-white drop-shadow-[0_10px_50px_rgb(0_0_0/0.55)]">
+          {linhas.map((linha, i) => (
+            <React.Fragment key={linha}>
+              <span className="block overflow-hidden pb-[0.06em]">
+                <m.span
+                  className={`block ${i === 1 ? "text-primary" : ""}`}
+                  initial={{ y: "112%" }}
+                  animate={{ y: "0%" }}
+                  transition={{ duration: 1, delay: inicio + 0.18 + i * 0.13, ease: EASE }}
+                >
+                  {linha}
+                </m.span>
+              </span>
+              {/* Espaço entre as linhas, para o texto do título sair certo para buscadores e leitores de tela. */}
+              {i < linhas.length - 1 && " "}
+            </React.Fragment>
+          ))}
+        </h1>
+
+        <m.p
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: inicio + 0.55, ease: EASE }}
+          className="mt-6 max-w-xl text-lg leading-relaxed text-white/85"
+        >
+          {chamada}
+        </m.p>
+
+        <m.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: inicio + 0.7, ease: EASE }}
+          className="mt-8 flex flex-col items-center gap-6"
+        >
+          <p className="inline-flex items-center gap-3 text-sm font-medium text-white/85">
+            <span className="relative flex size-2.5" aria-hidden>
+              <span className="absolute inline-flex size-full animate-pulse-dot rounded-full bg-emerald-400 text-emerald-400" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-emerald-400" />
             </span>
             {total > 0 ? (
               <span>
-                <Contador valor={total} className="font-semibold tabular-nums" />{" "}
-                {total === 1 ? "imóvel disponível agora" : "imóveis disponíveis agora"}
+                <Contador valor={total} className="tabular-nums" /> {total === 1 ? "imóvel disponível agora" : "imóveis disponíveis agora"}
               </span>
             ) : (
               "Novas vagas em breve"
             )}
-            <span className="text-white/40">·</span>
-            <span className="text-white/70">{cidade}</span>
-          </m.p>
+          </p>
 
-          <h1
-            aria-label="O lugar certo para viver e trabalhar"
-            className="mt-7 font-display text-[2.8rem] leading-[1.04] font-medium tracking-tight text-balance sm:text-6xl lg:text-7xl"
-          >
-            <span aria-hidden>
-              {TITULO.map((p, i) => (
-                <React.Fragment key={p.texto + i}>
-                  {i > 0 && " "}
-                  <Palavra texto={p.texto} destaque={p.destaque} i={i} />
-                </React.Fragment>
-              ))}
-            </span>
-          </h1>
-
-          <m.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.95, duration: 0.8, ease: EASE }}
-            className="mt-6 max-w-xl text-lg leading-relaxed text-white/75 sm:text-xl"
-          >
-            {chamada}
-          </m.p>
-
-          <m.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 1.1, duration: 0.8, ease: EASE }}
-            className="mt-10 flex flex-wrap items-center gap-3"
-          >
-            <m.a
-              href="#imoveis"
-              id="hero-ver-imoveis"
-              whileHover={{ y: -3 }}
-              whileTap={{ scale: 0.97 }}
-              className="group inline-flex h-14 items-center gap-2.5 rounded-full bg-primary px-7 text-base font-semibold text-primary-foreground shadow-[0_14px_40px_-12px_color-mix(in_oklch,var(--primary)_75%,transparent)]"
-            >
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <a href="#imoveis" id="hero-ver-imoveis" className="btn-brand rounded-lg px-8 py-3.5">
               Ver imóveis
-              <ArrowDownIcon className="size-5 transition-transform group-hover:translate-y-0.5" />
-            </m.a>
+            </a>
             {whats && (
-              <m.a
+              <a
                 href={whats}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 id="hero-whatsapp"
-                whileHover={{ y: -3 }}
-                whileTap={{ scale: 0.97 }}
-                className="glass-dark inline-flex h-14 items-center gap-2.5 rounded-full px-7 text-base font-semibold text-white hover:bg-white/15"
+                className="btn-line inline-flex items-center justify-center gap-2.5 rounded-lg px-8 py-3.5 !text-white"
               >
-                <WhatsappIcon className="text-[#25D366]" /> Falar no WhatsApp
-              </m.a>
+                <WhatsappIcon className="size-4" /> Falar no WhatsApp
+              </a>
             )}
-          </m.div>
-
-          <m.ul
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1.3, duration: 0.9 }}
-            className="mt-14 flex flex-wrap gap-x-8 gap-y-3 text-sm text-white/70"
-          >
-            <li className="flex items-center gap-2">
-              <CameraIcon className="size-4 text-primary" /> Fotos reais dos imóveis
-            </li>
-            <li className="flex items-center gap-2">
-              <WhatsappIcon className="size-4 text-primary" /> Atendimento pelo WhatsApp
-            </li>
-            <li className="flex items-center gap-2">
-              <MapPinIcon className="size-4 text-primary" /> {cidade}
-            </li>
-          </m.ul>
+          </div>
         </m.div>
+      </m.div>
 
-        {destaque && foto && (
-          <m.aside
-            style={{ y: yDestaque }}
-            initial={{ opacity: 0, x: 48, rotate: 3 }}
-            animate={{ opacity: 1, x: 0, rotate: 0 }}
-            transition={{ delay: 0.8, duration: 1.1, ease: EASE }}
-            className="relative hidden justify-self-end lg:block lg:w-full lg:max-w-sm"
-          >
-            <m.span
-              aria-hidden
-              animate={{ rotate: 360 }}
-              transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
-              className="absolute -inset-8 rounded-full border border-dashed border-primary/30"
-            />
-            <m.div
-              animate={{ y: [0, -12, 0] }}
-              transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
-              className="relative"
-            >
-              <Link
-                href={`/imovel/${destaque.id}`}
-                id="hero-destaque"
-                className="group glass-dark block overflow-hidden rounded-[2rem] p-2.5 shadow-[0_40px_80px_-30px_rgb(0_0_0/0.8)] transition-colors hover:bg-white/10"
-              >
-                <div className="relative aspect-[4/3] overflow-hidden rounded-[1.5rem]">
-                  <img
-                    src={`/api/vitrine/foto/${foto}`}
-                    alt={destaque.titulo}
-                    className="size-full object-cover transition-transform duration-[1.4s] ease-out group-hover:scale-110"
-                  />
-                  <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-                  <span className="absolute top-3 left-3 rounded-full bg-primary px-3 py-1 text-xs font-semibold tracking-wide text-primary-foreground">
-                    Em destaque
-                  </span>
-                </div>
-                <div className="space-y-3 px-3 pt-4 pb-3">
-                  <div>
-                    <p className="text-xs font-medium tracking-[0.18em] text-white/60 uppercase">{TIPO_IMOVEL[destaque.tipo]}</p>
-                    <h2 className="mt-1 line-clamp-1 text-lg font-semibold">{destaque.titulo}</h2>
-                    <p className="flex items-center gap-1.5 truncate text-sm text-white/65">
-                      <MapPinIcon className="size-3.5 shrink-0 text-primary" />
-                      {[destaque.bairro, destaque.cidade].filter(Boolean).join(" · ")}
-                    </p>
-                  </div>
-                  <div className="flex items-end justify-between gap-3">
-                    <p className="font-display text-2xl leading-none font-semibold tabular-nums">
-                      {destaque.valorAluguel != null ? formatBRL(destaque.valorAluguel) : "Consulte"}
-                      {destaque.valorAluguel != null && <span className="ml-1 font-sans text-sm font-medium text-white/60">/mês</span>}
-                    </p>
-                    <span className="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform duration-500 group-hover:rotate-45">
-                      <ArrowUpRightIcon className="size-5" />
-                    </span>
-                  </div>
-                  <ul className="flex flex-wrap gap-x-4 gap-y-1 border-t border-white/10 pt-3 text-xs text-white/70">
-                    <li className="flex items-center gap-1.5">
-                      <BedDoubleIcon className="size-3.5 text-primary" /> {destaque.quartos}
-                    </li>
-                    <li className="flex items-center gap-1.5">
-                      <ShowerHeadIcon className="size-3.5 text-primary" /> {destaque.banheiros}
-                    </li>
-                    {destaque.areaM2 != null && (
-                      <li className="flex items-center gap-1.5">
-                        <RulerIcon className="size-3.5 text-primary" /> {destaque.areaM2} m²
-                      </li>
-                    )}
-                  </ul>
-                </div>
-              </Link>
-            </m.div>
-          </m.aside>
-        )}
-      </div>
-    </m.section>
+    </section>
   );
 }

@@ -58,7 +58,7 @@ As estimativas consideram **um desenvolvedor em meio período**. Cada fase termi
 - [ ] Gráfico de receita × despesa
 - [ ] Manutenções (chamados)
 - [ ] Vistorias com fotos
-- [x] Prazo indeterminado depois do fim do contrato (rotina diária, ver docs/07 7.6.1)
+- [x] Prazo indeterminado depois do fim do contrato (rotina diária, ver docs/07 7.6.1) e imóveis disponíveis entram sozinhos no site
 - [ ] Log de auditoria com tela de consulta
 - [ ] PWA (instalar no celular)
 
@@ -69,6 +69,7 @@ As estimativas consideram **um desenvolvedor em meio período**. Cada fase termi
 - [ ] Portal do inquilino (2ª via e recibos)
 - [ ] Assinatura digital (ZapSign, Clicksign, D4Sign)
 - [x] Vitrine pública de imóveis disponíveis (é a página inicial do site; o painel fica em `/painel`)
+- [x] Site no design "Atelier" (referência: Bugatti), vídeo do Hero gerado no Higgsfield, páginas por tipo e SEO estruturado (ver docs/09-site-publico.md)
 - [ ] Informe de rendimentos anual
 
 ## Definição de pronto

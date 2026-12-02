@@ -16,7 +16,8 @@ Este documento resume as proteções do sistema, os riscos conhecidos que foram 
 - Toda ação do servidor e toda rota de API conferem o perfil (administrador, gerente, operador, editor do site) no **servidor**; esconder um botão na tela nunca é a única proteção.
 - **Só o administrador exclui.** Única exceção: fotos de imóveis, que quem cuida de imóveis (inclusive o editor do site) pode trocar.
 - O operador não vê despesas, relatórios nem histórico (inclusive no gráfico do painel); o editor do site não vê contratos, pessoas nem financeiro.
-- O site público só expõe imóveis publicados **e** disponíveis, sem inquilino, proprietário, matrícula, IPTU nem endereço exato.
+- O site público só expõe imóveis publicados **e** disponíveis, sem inquilino, proprietário, matrícula, IPTU nem endereço exato, e só publica os dados de Configurações → Site (WhatsApp e chamada) e a cidade: endereço, telefone, e-mail e razão social do locador (dados de contrato) não saem no site nem no dado estruturado.
+- O dado estruturado (JSON-LD) passa por `jsonLdParaHtml()`, que escapa `<` e os separadores U+2028/2029: um "</script>" digitado no título ou na descrição de um imóvel não quebra a página (testado).
 
 ### Arquivos enviados
 - O tipo é identificado **pelo conteúdo**, não pelo nome nem pelo que o navegador informa; HTML, SVG e executáveis são recusados.

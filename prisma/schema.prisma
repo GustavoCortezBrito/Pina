@@ -133,7 +133,7 @@ model Imovel {
   status    StatusImovel @default(DISPONIVEL)
   titulo    String // ex.: "Apto 02 – Ed. ADM"
   descricao String?
-  publicadoNoSite Boolean   @default(false)
+  publicadoNoSite Boolean   @default(true) // aparece no site quando disponível, a não ser que alguém oculte
   publicadoEm      DateTime?
 
   empreendimentoId String?

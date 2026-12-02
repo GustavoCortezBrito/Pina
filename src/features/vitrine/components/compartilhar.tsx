@@ -33,7 +33,7 @@ export function CompartilharBotao({ titulo }: { titulo: string }) {
       type="button"
       onClick={compartilhar}
       id="imovel-compartilhar"
-      className="inline-flex h-11 items-center gap-2 rounded-full border bg-card px-4 text-sm font-semibold transition-all hover:-translate-y-0.5 hover:border-primary/60"
+      className="btn-line inline-flex h-12 items-center gap-2.5 rounded-md px-5"
     >
       <AnimatePresence mode="wait" initial={false}>
         <m.span
@@ -44,7 +44,7 @@ export function CompartilharBotao({ titulo }: { titulo: string }) {
           transition={{ duration: 0.18 }}
           className="flex"
         >
-          {copiado ? <CheckIcon className="size-4 text-success" /> : <Share2Icon className="size-4 text-primary-ink" />}
+          {copiado ? <CheckIcon className="size-4 text-emerald-400" /> : <Share2Icon className="size-4 text-primary" />}
         </m.span>
       </AnimatePresence>
       {copiado ? "Link copiado!" : "Compartilhar"}

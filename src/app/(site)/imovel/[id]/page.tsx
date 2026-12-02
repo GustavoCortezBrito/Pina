@@ -1,15 +1,4 @@
-import {
-  BedDoubleIcon,
-  CarIcon,
-  CheckIcon,
-  ChevronRightIcon,
-  HashIcon,
-  MapPinIcon,
-  PawPrintIcon,
-  RulerIcon,
-  ShieldCheckIcon,
-  ShowerHeadIcon,
-} from "lucide-react";
+import { CheckIcon, ChevronRightIcon, PawPrintIcon, ShieldCheckIcon } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -17,12 +6,17 @@ import { Revelar } from "@/features/vitrine/components/animacao";
 import { BarraContatoMobile } from "@/features/vitrine/components/barra-contato-mobile";
 import { CompartilharBotao } from "@/features/vitrine/components/compartilhar";
 import { GaleriaVitrine } from "@/features/vitrine/components/galeria";
+import { JsonLd } from "@/features/vitrine/components/json-ld";
 import { VitrineCard } from "@/features/vitrine/components/vitrine-card";
 import { WhatsappIcon } from "@/features/vitrine/components/whatsapp-icon";
+import { formatPreco, localDoImovel, resumir } from "@/features/vitrine/formatar";
+import { metadadosDaPagina } from "@/features/vitrine/metadata";
 import { obterImovelVitrine, outrosImoveis } from "@/features/vitrine/queries";
+import { hrefDoTipo, infoPorTipo } from "@/features/vitrine/tipos";
 import { formatarWhatsapp, linkWhatsapp } from "@/features/vitrine/whatsapp";
 import { TIPO_IMOVEL } from "@/lib/labels";
 import { formatBRL } from "@/lib/money";
+import { anuncioJsonLd, trilhaJsonLd } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -30,14 +24,23 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(props: PageProps<"/imovel/[id]">): Promise<Metadata> {
   const { id } = await props.params;
   const imovel = await obterImovelVitrine(id);
-  if (!imovel) return { title: "Imóvel não encontrado" };
+  if (!imovel) return { title: "Imóvel não encontrado", robots: { index: false, follow: true } };
+
   const foto = imovel.arquivos[0]?.id;
-  return {
-    title: `${imovel.titulo} — ${imovel.bairro ?? imovel.cidade}`,
-    description: imovel.descricao?.slice(0, 160) ?? `${TIPO_IMOVEL[imovel.tipo]} para alugar em ${imovel.cidade}.`,
-    alternates: { canonical: `/imovel/${id}` },
-    openGraph: foto ? { images: [`/api/vitrine/foto/${foto}?grande=1`] } : undefined,
-  };
+  const local = imovel.bairro ?? imovel.cidade;
+  const preco = imovel.valorAluguel != null ? ` por ${formatPreco(imovel.valorAluguel)}/mês` : "";
+  const descricao =
+    resumir(imovel.descricao, 150) ||
+    `${TIPO_IMOVEL[imovel.tipo]} para alugar em ${local}, ${imovel.cidade}/${imovel.uf}${preco}. Veja as fotos e fale com a Pina's Empreendimentos pelo WhatsApp.`;
+
+  return metadadosDaPagina({
+    titulo: imovel.titulo.toLowerCase().includes(local.toLowerCase()) ? imovel.titulo : `${imovel.titulo} — ${local}`,
+    descricao,
+    caminho: `/imovel/${id}`,
+    imagens: foto
+      ? [{ url: `/api/vitrine/foto/${foto}?grande=1`, alt: `${imovel.titulo} — ${local}` }]
+      : undefined,
+  });
 }
 
 export default async function ImovelPage(props: PageProps<"/imovel/[id]">) {
@@ -46,123 +49,136 @@ export default async function ImovelPage(props: PageProps<"/imovel/[id]">) {
   if (!imovel) notFound();
   const outros = await outrosImoveis(imovel.id, imovel.tipo);
 
+  const info = infoPorTipo(imovel.tipo);
   const whats = linkWhatsapp(site.whatsapp, { titulo: imovel.titulo, codigo: imovel.codigo });
   const condominio = imovel.valorCondominio != null && imovel.valorCondominio > 0 ? imovel.valorCondominio : null;
   const fatos = [
-    { icon: BedDoubleIcon, rotulo: imovel.quartos === 1 ? "Quarto" : "Quartos", valor: imovel.quartos },
-    { icon: ShowerHeadIcon, rotulo: imovel.banheiros === 1 ? "Banheiro" : "Banheiros", valor: imovel.banheiros },
-    { icon: CarIcon, rotulo: imovel.vagas === 1 ? "Vaga" : "Vagas", valor: imovel.vagas },
-    ...(imovel.areaM2 != null ? [{ icon: RulerIcon, rotulo: "Área (m²)", valor: imovel.areaM2 }] : []),
-  ];
+    { rotulo: imovel.quartos === 1 ? "Quarto" : "Quartos", valor: imovel.quartos },
+    { rotulo: imovel.banheiros === 1 ? "Banheiro" : "Banheiros", valor: imovel.banheiros },
+    { rotulo: imovel.vagas === 1 ? "Vaga" : "Vagas", valor: imovel.vagas },
+    ...(imovel.areaM2 != null ? [{ rotulo: "Área (m²)", valor: imovel.areaM2 }] : []),
+  ].filter((f) => f.valor > 0 || f.rotulo.startsWith("Área"));
   const local = [imovel.bairro, `${imovel.cidade}/${imovel.uf}`].filter(Boolean).join(" · ");
 
+  const trilha = [
+    { nome: "Início", caminho: "/" },
+    ...(info ? [{ nome: `${info.plural} para alugar`, caminho: hrefDoTipo(imovel.tipo) }] : []),
+    { nome: imovel.titulo, caminho: `/imovel/${imovel.id}` },
+  ];
+
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 pt-6 pb-32 sm:px-6 lg:pb-10">
+    <main id="conteudo" className="mx-auto w-full max-w-[1600px] px-5 pt-8 pb-32 sm:px-8 lg:px-14 lg:pb-16">
+      <JsonLd dados={trilhaJsonLd(trilha)} />
+      <JsonLd
+        dados={anuncioJsonLd({
+          id: imovel.id,
+          titulo: imovel.titulo,
+          descricao: imovel.descricao,
+          schema: info?.schema ?? "Place",
+          cidade: imovel.cidade,
+          uf: imovel.uf,
+          bairro: imovel.bairro,
+          quartos: imovel.quartos,
+          banheiros: imovel.banheiros,
+          areaM2: imovel.areaM2,
+          aceitaPet: imovel.aceitaPet,
+          caracteristicas: imovel.caracteristicas,
+          valorAluguel: imovel.valorAluguel,
+          fotos: imovel.arquivos.slice(0, 8).map((f) => `/api/vitrine/foto/${f.id}?grande=1`),
+          publicadoEm: imovel.publicadoEm,
+        })}
+      />
+
       {/* Trilha */}
-      <nav aria-label="Trilha" className="flex animate-fade-in items-center gap-1.5 text-sm text-muted-foreground">
-        <Link href="/#imoveis" className="transition-colors hover:text-foreground">
-          Imóveis
+      <nav aria-label="Trilha" className="label-mono flex flex-wrap items-center gap-2">
+        <Link href="/" className="transition-colors hover:!text-white">
+          Início
         </Link>
-        <ChevronRightIcon className="size-3.5" />
-        <Link href={`/?tipo=${imovel.tipo}#imoveis`} className="transition-colors hover:text-foreground">
-          {TIPO_IMOVEL[imovel.tipo]}
+        <ChevronRightIcon className="size-3.5" aria-hidden />
+        <Link href={hrefDoTipo(imovel.tipo)} className="transition-colors hover:!text-white">
+          {info ? info.plural : TIPO_IMOVEL[imovel.tipo]}
         </Link>
-        <ChevronRightIcon className="size-3.5" />
-        <span className="truncate text-foreground">{imovel.titulo}</span>
+        <ChevronRightIcon className="size-3.5" aria-hidden />
+        <span className="max-w-[16rem] truncate !text-white" aria-current="page">
+          {imovel.titulo}
+        </span>
       </nav>
 
       {/* Título */}
-      <header className="mt-5 mb-7 flex animate-fade-up flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-gradient-to-r from-primary to-brand-deep px-3 py-1 text-xs font-semibold tracking-wide text-primary-foreground">
-              {TIPO_IMOVEL[imovel.tipo]}
-            </span>
-            {imovel.aceitaPet && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium">
-                <PawPrintIcon className="size-3.5 text-primary-ink" /> Aceita pet
-              </span>
-            )}
-            <span className="inline-flex items-center gap-1 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
-              <HashIcon className="size-3" /> Cód. {imovel.codigo}
-            </span>
+      <Revelar y={24} aoCarregar>
+        <header className="mt-8 mb-8 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <p className="label-mono flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="!text-primary">{TIPO_IMOVEL[imovel.tipo]}</span>
+              <span>Cód. {imovel.codigo}</span>
+              {imovel.aceitaPet && (
+                <span className="inline-flex items-center gap-1.5">
+                  <PawPrintIcon className="size-3.5 text-primary" aria-hidden /> Aceita pet
+                </span>
+              )}
+            </p>
+            <h1 className="mt-4 max-w-5xl text-5xl font-semibold leading-[0.95] text-white sm:text-7xl lg:text-8xl">
+              {imovel.titulo}
+            </h1>
+            <p className="body-mono mt-5 text-sand-200">{local}</p>
           </div>
-          <h1 className="font-display text-4xl leading-[1.05] font-medium tracking-tight text-balance sm:text-5xl">
-            {imovel.titulo}
-          </h1>
-          <p className="flex items-center gap-1.5 text-lg text-muted-foreground">
-            <MapPinIcon className="size-4.5 text-primary-ink" /> {local}
-          </p>
-        </div>
-        <div className="shrink-0">
-          <CompartilharBotao titulo={imovel.titulo} />
-        </div>
-      </header>
+          <div className="shrink-0">
+            <CompartilharBotao titulo={imovel.titulo} />
+          </div>
+        </header>
+      </Revelar>
 
       <GaleriaVitrine fotos={imovel.arquivos} titulo={imovel.titulo} />
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_24rem] lg:gap-14">
-        <div className="min-w-0 space-y-12">
+      <div className="mt-14 grid gap-14 lg:grid-cols-[1fr_26rem] lg:gap-16">
+        <div className="min-w-0 space-y-16">
           {/* Números */}
-          <ul
-            className={`grid gap-px overflow-hidden rounded-[1.75rem] bg-border ring-1 ring-border ${
-              fatos.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"
-            }`}
-          >
-            {fatos.map(({ icon: Icon, rotulo, valor }, i) => (
-              <li key={rotulo} className="bg-card">
-                <Revelar atraso={i * 0.08} className="flex h-full flex-col items-start gap-3 p-5 sm:p-6">
-                  <span className="flex size-11 items-center justify-center rounded-2xl bg-primary/12 text-primary-ink">
-                    <Icon className="size-5" />
-                  </span>
-                  <span>
-                    <span className="block font-display text-3xl leading-none font-medium tabular-nums">{valor}</span>
-                    <span className="mt-1 block text-sm text-muted-foreground">{rotulo}</span>
-                  </span>
-                </Revelar>
-              </li>
-            ))}
-          </ul>
+          {fatos.length > 0 && (
+            <Revelar>
+              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-white/12 bg-white/12 sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none">
+                {fatos.map((fato) => (
+                  <div key={fato.rotulo} className="bg-ink-850 px-5 py-6 sm:px-6 max-sm:[&:last-child:nth-child(odd)]:col-span-2">
+                    <dt className="label-mono">{fato.rotulo}</dt>
+                    <dd className="mt-3 font-display text-6xl font-medium leading-none text-white tabular-nums">{fato.valor}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Revelar>
+          )}
 
           {imovel.descricao && (
             <Revelar>
-              <section className="space-y-4">
-                <h2 className="font-display text-2xl font-medium tracking-tight sm:text-3xl">Sobre o imóvel</h2>
-                <p className="text-lg leading-relaxed whitespace-pre-line text-muted-foreground">{imovel.descricao}</p>
+              <section className="space-y-5">
+                <h2 className="text-4xl font-semibold text-white sm:text-5xl">Sobre o imóvel</h2>
+                <p className="body-mono max-w-3xl whitespace-pre-line text-sand-200">{imovel.descricao}</p>
               </section>
             </Revelar>
           )}
 
           {imovel.caracteristicas.length > 0 && (
-            <section className="space-y-5">
+            <section className="space-y-6">
               <Revelar>
-                <h2 className="font-display text-2xl font-medium tracking-tight sm:text-3xl">O que este imóvel oferece</h2>
+                <h2 className="text-4xl font-semibold text-white sm:text-5xl">O que este imóvel oferece</h2>
               </Revelar>
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {imovel.caracteristicas.map((c, i) => (
-                  <li key={c}>
-                    <Revelar atraso={(i % 2) * 0.07} y={18} duracao={0.6}>
-                      <div className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3.5 ring-1 ring-border transition-colors hover:ring-primary/40">
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-success/12 text-success">
-                          <CheckIcon className="size-4" />
-                        </span>
-                        <span className="font-medium first-letter:uppercase">{c}</span>
-                      </div>
-                    </Revelar>
-                  </li>
-                ))}
-              </ul>
+              <Revelar>
+                <ul className="grid border-t border-white/12 sm:grid-cols-2 sm:gap-x-12">
+                  {imovel.caracteristicas.map((c) => (
+                    <li key={c} className="flex items-center gap-4 border-b border-white/12 py-4 text-sand-100">
+                      <CheckIcon className="size-5 shrink-0 text-primary" aria-hidden />
+                      <span className="first-letter:uppercase">{c}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Revelar>
             </section>
           )}
 
           <Revelar>
-            <section className="flex items-start gap-4 rounded-[1.75rem] bg-muted/60 p-6">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-card text-primary-ink ring-1 ring-border">
-                <ShieldCheckIcon className="size-5" />
-              </span>
+            <section className="panel-line flex items-start gap-4 p-6">
+              <ShieldCheckIcon className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
               <div>
-                <h2 className="font-semibold">Localização preservada</h2>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                <h2 className="!text-2xl font-semibold text-white">Localização preservada</h2>
+                <p className="body-mono mt-2 text-sm text-sand-300">
                   Por segurança, o endereço exato é informado no atendimento. O imóvel fica em {local}.
                 </p>
               </div>
@@ -170,38 +186,35 @@ export default async function ImovelPage(props: PageProps<"/imovel/[id]">) {
           </Revelar>
         </div>
 
-        {/* Cartão de preço */}
+        {/* Painel de preço */}
         <aside className="lg:sticky lg:top-28 lg:self-start">
           <Revelar y={0} x={36} duracao={0.9}>
-            <div className="border-gradient-brand overflow-hidden rounded-[2rem] bg-card p-7 shadow-[0_30px_70px_-30px_rgb(0_0_0/0.4)]">
-              <span aria-hidden className="pointer-events-none absolute -top-20 -right-20 size-56 rounded-full bg-primary/15 blur-3xl" />
-              <p className="text-xs font-semibold tracking-[0.2em] text-muted-foreground uppercase">Aluguel mensal</p>
+            <div className="panel-line p-7">
+              <p className="label-mono">Aluguel mensal</p>
               {imovel.valorAluguel != null ? (
-                <p className="mt-2 font-display text-5xl font-medium tracking-tight tabular-nums">
-                  {formatBRL(imovel.valorAluguel)}
+                <p className="mt-3 font-display text-7xl font-semibold  leading-none text-white tabular-nums">
+                  {formatPreco(imovel.valorAluguel)}
                 </p>
               ) : (
-                <p className="mt-2 font-display text-3xl font-medium">Consulte o valor</p>
+                <p className="mt-3 font-display text-4xl font-semibold  leading-none text-white">Consulte o valor</p>
               )}
 
               {condominio != null && (
-                <dl className="mt-6 space-y-2.5 border-t border-dashed pt-5 text-sm">
+                <dl className="mt-7 space-y-3 border-t border-white/12 pt-6 text-sm">
                   <div className="flex justify-between">
-                    <dt className="text-muted-foreground">Aluguel</dt>
-                    <dd className="font-medium tabular-nums">
+                    <dt className="text-sand-300">Aluguel</dt>
+                    <dd className="font-medium text-white tabular-nums">
                       {imovel.valorAluguel != null ? formatBRL(imovel.valorAluguel) : "—"}
                     </dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-muted-foreground">Condomínio</dt>
-                    <dd className="font-medium tabular-nums">{formatBRL(condominio)}</dd>
+                    <dt className="text-sand-300">Condomínio</dt>
+                    <dd className="font-medium text-white tabular-nums">{formatBRL(condominio)}</dd>
                   </div>
                   {imovel.valorAluguel != null && (
-                    <div className="flex justify-between border-t pt-2.5 text-base">
-                      <dt className="font-semibold">Total</dt>
-                      <dd className="font-semibold text-primary-ink tabular-nums">
-                        {formatBRL(imovel.valorAluguel + condominio)}
-                      </dd>
+                    <div className="flex justify-between border-t border-white/12 pt-3 text-base">
+                      <dt className="font-semibold text-white">Total</dt>
+                      <dd className="font-semibold text-primary tabular-nums">{formatBRL(imovel.valorAluguel + condominio)}</dd>
                     </div>
                   )}
                 </dl>
@@ -211,25 +224,24 @@ export default async function ImovelPage(props: PageProps<"/imovel/[id]">) {
                 <a
                   href={whats}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   id="imovel-tenho-interesse"
-                  className="btn-whatsapp mt-7 flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl text-base font-semibold transition-all hover:-translate-y-0.5"
+                  className="btn-brand mt-8 flex h-14 w-full items-center justify-center gap-2.5 rounded-md"
                 >
-                  <WhatsappIcon /> Tenho interesse
+                  <WhatsappIcon className="size-4" /> Tenho interesse
                 </a>
               )}
-              <p className="mt-3 text-center text-sm text-muted-foreground">
+              <p className="body-mono mt-4 text-center text-xs text-sand-300">
                 {site.whatsapp ? (
                   <>
-                    Atendimento pelo WhatsApp{" "}
-                    <span className="font-medium text-foreground">{formatarWhatsapp(site.whatsapp)}</span>
+                    Atendimento pelo WhatsApp <span className="text-white">{formatarWhatsapp(site.whatsapp)}</span>
                   </>
                 ) : (
                   "Fale com a gente"
                 )}
               </p>
-              <p className="mt-5 rounded-xl bg-muted/70 px-4 py-3 text-center text-xs leading-relaxed text-muted-foreground">
-                A mensagem já vai pronta com o código <span className="font-semibold text-foreground">{imovel.codigo}</span>.
+              <p className="mt-5 border-t border-white/12 pt-5 text-center text-xs leading-relaxed text-sand-400">
+                A mensagem já vai pronta com o código <span className="font-semibold text-white">{imovel.codigo}</span>.
               </p>
             </div>
           </Revelar>
@@ -237,33 +249,32 @@ export default async function ImovelPage(props: PageProps<"/imovel/[id]">) {
       </div>
 
       {outros.length > 0 && (
-        <section className="mt-24">
-          <Revelar className="mb-8 flex items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold tracking-[0.2em] text-primary-ink uppercase">Continue explorando</p>
-              <h2 className="mt-1 font-display text-3xl font-medium tracking-tight sm:text-4xl">Outros imóveis</h2>
-            </div>
-            <Link
-              href="/#imoveis"
-              className="hidden items-center gap-1 text-sm font-semibold text-primary-ink hover:underline sm:inline-flex"
-            >
-              Ver todos <ChevronRightIcon className="size-4" />
+        <section className="mt-28" aria-labelledby="titulo-outros">
+          <Revelar className="mb-10 flex items-end justify-between gap-4">
+            <h2 id="titulo-outros" className="text-4xl font-semibold text-white sm:text-5xl">
+              Outros imóveis
+            </h2>
+            <Link href="/#imoveis" className="label-mono hidden underline decoration-white/35 underline-offset-[6px] transition-colors hover:!text-white sm:inline">
+              Ver todos
             </Link>
           </Revelar>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-16 md:grid-cols-2 lg:grid-cols-3">
             {outros.map((o, i) => (
-              <VitrineCard key={o.id} imovel={o} index={i} />
+              <VitrineCard
+                key={o.id}
+                imovel={o}
+                index={i}
+                whats={linkWhatsapp(site.whatsapp, { titulo: o.titulo, codigo: o.codigo })}
+              />
             ))}
           </div>
         </section>
       )}
 
       {whats && (
-        <BarraContatoMobile
-          whats={whats}
-          preco={imovel.valorAluguel != null ? formatBRL(imovel.valorAluguel) : null}
-        />
+        <BarraContatoMobile whats={whats} preco={imovel.valorAluguel != null ? formatPreco(imovel.valorAluguel) : null} />
       )}
+      <p className="sr-only">{localDoImovel(imovel)}</p>
     </main>
   );
 }

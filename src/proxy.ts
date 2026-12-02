@@ -9,9 +9,9 @@ import { montarCsp, novoNonce } from "@/lib/csp";
  */
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  // O site público (início e página de cada imóvel) não pede login; o painel fica em /painel e nas
-  // demais rotas internas.
-  const publica = pathname === "/" || pathname.startsWith("/imovel/");
+  // O site público (início, página de cada imóvel e páginas por tipo) não pede login; o painel fica em
+  // /painel e nas demais rotas internas.
+  const publica = pathname === "/" || pathname.startsWith("/imovel/") || pathname.startsWith("/alugar/");
   const logado = getSessionCookie(request) !== null;
   const naTelaDeLogin = pathname === "/login";
 

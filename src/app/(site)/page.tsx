@@ -1,212 +1,189 @@
-import { HouseIcon, MapPinIcon, SearchXIcon } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ClearFilters, FilterSelect } from "@/components/shared/filters";
-import { Pagination } from "@/components/shared/pagination";
-import { Revelar } from "@/features/vitrine/components/animacao";
-import { ChamadaFinal } from "@/features/vitrine/components/chamada-final";
+import { Carregando } from "@/features/vitrine/components/carregando";
 import { ComoFunciona } from "@/features/vitrine/components/como-funciona";
+import { Contato, type LinhaDeContato } from "@/features/vitrine/components/contato";
+import { ExplorarTipos } from "@/features/vitrine/components/explorar-tipos";
+import { Faq } from "@/features/vitrine/components/faq";
+import { Filtros, type AbaTipo } from "@/features/vitrine/components/filtros";
 import { Hero } from "@/features/vitrine/components/hero";
-import { TipoTabs } from "@/features/vitrine/components/tipo-tabs";
-import { TiposDestaque } from "@/features/vitrine/components/tipos-destaque";
-import { VitrineCard } from "@/features/vitrine/components/vitrine-card";
-import { WhatsappIcon } from "@/features/vitrine/components/whatsapp-icon";
+import { JsonLd } from "@/features/vitrine/components/json-ld";
+import { ListaImoveis } from "@/features/vitrine/components/lista-imoveis";
+import { Pilula } from "@/features/vitrine/components/pilula";
+import { RolagemSuave } from "@/features/vitrine/components/rolagem-suave";
+import { Sobre } from "@/features/vitrine/components/sobre";
+import { Revelar } from "@/features/vitrine/components/animacao";
+import { HERO } from "@/features/vitrine/media";
+import { metadadosDaPagina, NOME_DO_SITE } from "@/features/vitrine/metadata";
+import { perguntasDoSite } from "@/features/vitrine/perguntas";
 import {
+  VITRINE_POR_PAGINA,
   bairrosDaVitrine,
   capasPorTipo,
-  destaqueVitrine,
   listarVitrine,
   resumoVitrine,
 } from "@/features/vitrine/queries";
-import { linkWhatsapp } from "@/features/vitrine/whatsapp";
+import { separarCidade } from "@/features/vitrine/tipos";
+import { formatarWhatsapp, linkWhatsapp } from "@/features/vitrine/whatsapp";
 import { TipoImovel } from "@/generated/prisma/enums";
-import { options, TIPO_IMOVEL } from "@/lib/labels";
+import { TIPO_IMOVEL } from "@/lib/labels";
+import { paginaValida } from "@/lib/paginacao";
+import { listaJsonLd, perguntasJsonLd } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
-import { cn } from "@/lib/utils";
-
-export const metadata: Metadata = {
-  title: { absolute: "Imóveis para alugar em Barretos/SP · Pina's Empreendimentos" },
-  description: "Casas, apartamentos e salas comerciais disponíveis para locação — Pina's Empreendimentos.",
-  openGraph: { images: ["/site/hero.webp"] },
-};
 
 // O site muda quando um imóvel é publicado, alugado ou tem as fotos trocadas.
 export const dynamic = "force-dynamic";
 
-const QUARTOS = [1, 2, 3, 4].map((n) => ({ value: String(n), label: `${n}+ quarto${n > 1 ? "s" : ""}` }));
-const PRECOS = [800, 1000, 1500, 2000, 3000, 5000].map((v) => ({
-  value: String(v),
-  label: `Até R$ ${v.toLocaleString("pt-BR")}`,
-}));
+const FILTROS = ["tipo", "quartos", "preco", "bairro"] as const;
+const TITULO = "Imóveis para alugar em Barretos/SP";
+const DESCRICAO =
+  "Casas, apartamentos, kitnets e salas comerciais para alugar em Barretos/SP. Fotos reais, valor do aluguel à vista e atendimento direto pelo WhatsApp.";
+
+type Parametros = Record<string, string | string[] | undefined>;
+const ler = (params: Parametros, nome: string) => (typeof params[nome] === "string" ? params[nome] : undefined);
+
+export async function generateMetadata(props: PageProps<"/">): Promise<Metadata> {
+  const params = await props.searchParams;
+  const filtrado = FILTROS.some((f) => Boolean(ler(params, f)));
+  const pagina = paginaValida(ler(params, "page"));
+  const { total } = await resumoVitrine();
+  const totalDePaginas = Math.max(1, Math.ceil(total / VITRINE_POR_PAGINA));
+  // Combinações de filtro e páginas que não existem não entram na busca (cada tipo tem a sua página);
+  // a paginação simples entra, cada página com o seu endereço.
+  return metadadosDaPagina({
+    titulo: `${TITULO} | ${NOME_DO_SITE}`,
+    descricao: DESCRICAO,
+    caminho: pagina > 1 && pagina <= totalDePaginas && !filtrado ? `/?page=${pagina}` : "/",
+    absoluto: true,
+    indexar: !filtrado && pagina <= totalDePaginas,
+  });
+}
 
 export default async function SitePage(props: PageProps<"/">) {
   const params = await props.searchParams;
-  const ler = (nome: string) => (typeof params[nome] === "string" ? params[nome] : undefined);
-  const tipo = Object.values(TipoImovel).includes(ler("tipo") as TipoImovel)
-    ? (ler("tipo") as TipoImovel)
+  const tipo = Object.values(TipoImovel).includes(ler(params, "tipo") as TipoImovel)
+    ? (ler(params, "tipo") as TipoImovel)
     : undefined;
 
-  const [{ itens, total, page, pageCount }, bairros, resumo, capas, destaque, { site, locador }] = await Promise.all([
-    listarVitrine({
-      tipo,
-      quartos: Number(ler("quartos")) || undefined,
-      precoMax: Number(ler("preco")) || undefined,
-      bairro: ler("bairro"),
-      page: Number(ler("page") ?? 1),
-    }),
-    bairrosDaVitrine(),
-    resumoVitrine(),
-    capasPorTipo(),
-    destaqueVitrine(),
-    getSettings(),
-  ]);
+  const [{ itens, total, page, pageCount }, bairros, resumo, capas, { site, locador }] =
+    await Promise.all([
+      listarVitrine({
+        tipo,
+        quartos: Number(ler(params, "quartos")) || undefined,
+        precoMax: Number(ler(params, "preco")) || undefined,
+        bairro: ler(params, "bairro"),
+        page: Number(ler(params, "page") ?? 1),
+      }),
+      bairrosDaVitrine(),
+      resumoVitrine(),
+      capasPorTipo(),
+      getSettings(),
+    ]);
 
   const whats = linkWhatsapp(site.whatsapp);
-  const cidade = locador.cidade || "Barretos/SP";
-  const temFiltro = Boolean(tipo || ler("quartos") || ler("preco") || ler("bairro"));
+  const textoCidade = locador.cidade || "Barretos/SP";
+  const { cidade } = separarCidade(textoCidade);
+  const comFiltro = FILTROS.some((f) => Boolean(ler(params, f)));
+  const perguntas = perguntasDoSite(textoCidade);
 
-  // Atalhos por tipo: mantém os outros filtros e troca só o tipo.
-  const hrefTipo = (t?: TipoImovel) => {
+  // Endereço da lista com os filtros atuais, trocando só o que muda (tipo ou página).
+  const montarHref = (troca: { tipo?: TipoImovel | null; page?: number }) => {
     const q = new URLSearchParams();
-    for (const [k, v] of Object.entries(params)) if (typeof v === "string" && k !== "tipo" && k !== "page") q.set(k, v);
-    if (t) q.set("tipo", t);
+    for (const [k, v] of Object.entries(params)) if (typeof v === "string" && k !== "page" && !(k === "tipo" && "tipo" in troca)) q.set(k, v);
+    if (troca.tipo) q.set("tipo", troca.tipo);
+    if (troca.page && troca.page > 1) q.set("page", String(troca.page));
     const s = q.toString();
-    return `/${s ? `?${s}` : ""}#imoveis`;
+    return `/${s ? `?${s}` : ""}`;
   };
+
   const tiposComImovel = (Object.keys(TIPO_IMOVEL) as TipoImovel[]).filter((t) => (resumo.porTipo[t] ?? 0) > 0);
-  const abas = [undefined, ...tiposComImovel].map((t) => ({
+  const abas: AbaTipo[] = [undefined, ...tiposComImovel].map((t) => ({
     chave: t ?? "todos",
     rotulo: t ? TIPO_IMOVEL[t] : "Todos",
     total: t ? (resumo.porTipo[t] ?? 0) : resumo.total,
-    href: hrefTipo(t),
+    href: montarHref({ tipo: t ?? null }),
     ativo: tipo === t,
   }));
 
+  const fotoDoSobre = [...itens].reverse().find((i) => i.arquivos[0])?.arquivos[0]?.id ?? null;
+  const contato: LinhaDeContato[] = [
+    ...(site.whatsapp ? [{ rotulo: "WhatsApp", valor: formatarWhatsapp(site.whatsapp), href: whats ?? undefined }] : []),
+    { rotulo: "Cidade", valor: textoCidade },
+  ];
+
+  const secoes = [
+    { id: "imoveis", rotulo: "Imóveis" },
+    { id: "sobre", rotulo: "Sobre" },
+    { id: "como-funciona", rotulo: "Como funciona" },
+    { id: "perguntas", rotulo: "Perguntas" },
+    { id: "contato", rotulo: "Contato" },
+  ];
+
   return (
     <>
-      <Hero total={resumo.total} cidade={cidade} chamada={site.chamada} whats={whats} destaque={destaque} />
+      <Carregando nome={NOME_DO_SITE} />
+      <RolagemSuave />
+      <Pilula secoes={secoes} nome="Pina's" />
 
-      {/* ---------- Busca flutuante ---------- */}
-      <div className="relative z-10 mx-auto -mt-28 max-w-7xl px-4 sm:px-6">
-        <Revelar y={36} atraso={1.2} duracao={0.9} aoCarregar>
-          <div className="rounded-[2rem] bg-card/85 p-5 shadow-[0_30px_80px_-30px_rgb(0_0_0/0.45)] ring-1 ring-border backdrop-blur-2xl sm:p-7">
-            <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="text-xs font-semibold tracking-[0.2em] text-primary-ink uppercase">Busca</p>
-                <h2 className="mt-1 font-display text-2xl font-medium tracking-tight sm:text-3xl">
-                  Encontre o seu próximo endereço
-                </h2>
-              </div>
-              <ClearFilters />
-            </div>
-
-            {tiposComImovel.length > 1 && <TipoTabs abas={abas} />}
-
-            <div
-              className={cn(
-                "mt-5 grid grid-cols-2 gap-2.5 [&_button[role=combobox]]:h-12 [&_button[role=combobox]]:w-full [&_button[role=combobox]]:rounded-xl [&_button[role=combobox]]:bg-background/70",
-                tiposComImovel.length > 1 ? "lg:grid-cols-3" : "lg:grid-cols-4",
-              )}
-            >
-              {tiposComImovel.length <= 1 && (
-                <FilterSelect param="tipo" placeholder="Tipo" options={options(TIPO_IMOVEL)} />
-              )}
-              <FilterSelect param="quartos" placeholder="Quartos" options={QUARTOS} />
-              <FilterSelect param="preco" placeholder="Valor" options={PRECOS} allLabel="Qualquer" />
-              {bairros.length > 1 ? (
-                <FilterSelect param="bairro" placeholder="Bairro" options={bairros.map((b) => ({ value: b, label: b }))} />
-              ) : (
-                <div className="col-span-2 hidden items-center gap-2 rounded-xl px-3 text-sm text-muted-foreground lg:col-span-1 lg:flex">
-                  <MapPinIcon className="size-4 text-primary-ink" /> {cidade}
-                </div>
-              )}
-            </div>
-          </div>
-        </Revelar>
-      </div>
-
-      {/* ---------- Explore por tipo (só quando há mais de um tipo e nenhum filtro) ---------- */}
-      {!temFiltro && capas.length > 1 && <TiposDestaque capas={capas} />}
-
-      {/* ---------- Resultados ---------- */}
-      <main id="imoveis" className="mx-auto w-full max-w-7xl scroll-mt-24 px-4 pt-16 sm:px-6">
-        <Revelar className="mb-8 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold tracking-[0.2em] text-primary-ink uppercase">
-              {tipo ? TIPO_IMOVEL[tipo] : "Disponíveis"}
-            </p>
-            <h2 className="mt-1 font-display text-3xl font-medium tracking-tight sm:text-4xl">
-              {temFiltro ? "Resultado da busca" : "Imóveis para alugar"}
-            </h2>
-          </div>
-          {itens.length > 0 && (
-            <p className="text-sm text-muted-foreground">
-              <span className="font-semibold text-foreground tabular-nums">{total}</span>{" "}
-              {total === 1 ? "imóvel encontrado" : "imóveis encontrados"}
-            </p>
+      {itens.length > 0 && (
+        <JsonLd
+          dados={listaJsonLd(
+            itens.map((i) => ({
+              nome: i.titulo,
+              caminho: `/imovel/${i.id}`,
+              imagem: i.arquivos[0] ? `/api/vitrine/foto/${i.arquivos[0].id}?grande=1` : undefined,
+            })),
+            "Imóveis para alugar em Barretos/SP",
           )}
-        </Revelar>
+        />
+      )}
+      <JsonLd dados={perguntasJsonLd(perguntas)} />
 
-        {itens.length === 0 ? (
-          <Revelar y={32}>
-            <div className="relative overflow-hidden rounded-[2rem] border border-dashed bg-card/60 px-6 py-16 text-center sm:py-20">
-              <span aria-hidden className="bg-dots absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
-              <div className="relative mx-auto max-w-md">
-                <span className="relative mx-auto flex size-20 items-center justify-center">
-                  <span className="absolute inset-0 animate-glow rounded-full bg-primary/25 blur-xl" />
-                  <span className="relative flex size-20 items-center justify-center rounded-3xl bg-gradient-to-br from-primary to-brand-deep text-primary-foreground shadow-xl shadow-primary/30">
-                    {temFiltro ? <SearchXIcon className="size-9" /> : <HouseIcon className="size-9" />}
-                  </span>
-                </span>
-                <h3 className="mt-7 font-display text-2xl font-medium tracking-tight sm:text-3xl">
-                  {temFiltro ? "Nenhum imóvel com esses filtros" : "Em breve, novos imóveis"}
-                </h3>
-                <p className="mt-3 leading-relaxed text-muted-foreground">
-                  {temFiltro
-                    ? "Tente mudar ou limpar os filtros para ver mais opções."
-                    : "No momento não há imóveis disponíveis. Fale com a gente pelo WhatsApp para saber das próximas vagas."}
-                </p>
-                <div className="mt-8 flex flex-wrap justify-center gap-3">
-                  {temFiltro && (
-                    <Link
-                      href="/#imoveis"
-                      scroll={false}
-                      className="inline-flex h-12 items-center rounded-full border bg-background px-6 font-semibold transition-colors hover:border-primary/60"
-                    >
-                      Ver todos os imóveis
-                    </Link>
-                  )}
-                  {whats && (
-                    <a
-                      href={whats}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn-whatsapp inline-flex h-12 items-center gap-2 rounded-full px-6 font-semibold transition-all hover:-translate-y-0.5"
-                    >
-                      <WhatsappIcon /> Perguntar pelo WhatsApp
-                    </a>
-                  )}
-                </div>
-              </div>
+      <main id="conteudo">
+        <Hero
+          total={resumo.total}
+          cidade={textoCidade}
+          chamada={site.chamada}
+          whats={whats}
+          poster={HERO.poster}
+          video={HERO.video}
+        />
+
+        <section id="imoveis" aria-labelledby="titulo-imoveis" className="bg-ink-950 pt-14 pb-16 lg:pt-16 lg:pb-20">
+          <div className="mx-auto max-w-[1600px] px-5 sm:px-8 lg:px-14">
+            <Revelar className="mb-10 max-w-3xl">
+              <h2 id="titulo-imoveis" className="text-4xl font-semibold text-white lg:text-5xl">
+                {comFiltro ? "Resultado da busca" : "Imóveis disponíveis"}
+              </h2>
+              <p className="mt-4 max-w-xl text-lg leading-relaxed text-sand-300">
+                Casas, apartamentos e salas comerciais para alugar em {cidade}, com fotos reais e o valor do aluguel à
+                vista. Filtre por tipo, quartos, valor ou bairro.
+              </p>
+            </Revelar>
+
+            <div className="mb-12">
+              <Filtros abas={abas} bairros={bairros} comFiltro={comFiltro} />
             </div>
-          </Revelar>
-        ) : (
-          <>
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {itens.map((imovel, i) => (
-                <VitrineCard key={imovel.id} imovel={imovel} index={i} />
-              ))}
-            </div>
-            <div className="mt-10">
-              <Pagination page={page} pageCount={pageCount} total={total} label="imóveis" />
-            </div>
-          </>
-        )}
+
+            <ListaImoveis
+              itens={itens}
+              total={total}
+              page={page}
+              pageCount={pageCount}
+              comFiltro={comFiltro}
+              whatsappNumero={site.whatsapp}
+              hrefPagina={(n) => `${montarHref({ page: n })}#imoveis`}
+              hrefTodos="/"
+            />
+          </div>
+        </section>
+
+        {!comFiltro && <ExplorarTipos capas={capas} />}
+
+        <Sobre cidade={cidade} foto={fotoDoSobre} whats={whats} />
+        <ComoFunciona />
+        <Faq perguntas={perguntas} />
+        <Contato whats={whats} linhas={contato} />
       </main>
-
-      <ComoFunciona />
-
-      {whats && <ChamadaFinal whats={whats} />}
     </>
   );
 }

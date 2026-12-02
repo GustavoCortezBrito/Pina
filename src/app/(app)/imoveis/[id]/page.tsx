@@ -65,7 +65,7 @@ export default async function ImovelDetalhePage(props: PageProps<"/imoveis/[id]"
           <>
             {can(user.role, "publicarSite") && (
               <>
-                <PublicarSiteButton id={imovel.id} publicado={imovel.publicadoNoSite} />
+                <PublicarSiteButton id={imovel.id} publicado={imovel.publicadoNoSite} disponivel={imovel.status === "DISPONIVEL"} />
                 {imovel.publicadoNoSite && imovel.status === "DISPONIVEL" && (
                   <Button variant="outline" asChild>
                     <a href={`/imovel/${imovel.id}`} target="_blank" rel="noreferrer">

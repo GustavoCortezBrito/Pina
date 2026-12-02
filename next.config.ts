@@ -30,6 +30,12 @@ const nextConfig: NextConfig = {
       // aparecer dentro de uma página do próprio sistema.
       { source: "/:path((?!api/arquivos).*)", headers: [{ key: "X-Frame-Options", value: "DENY" }, ...securityHeaders] },
       { source: "/api/arquivos/:path*", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }, ...securityHeaders] },
+      // Vídeo e imagens do site (Hero, compartilhamento, ícones): o nome não muda quando o arquivo é trocado,
+      // então ficam em cache por 1 dia e o navegador revalida depois. Sem isso o vídeo é baixado a cada visita.
+      {
+        source: "/site/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
     ];
   },
 };
