@@ -43,7 +43,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { criarContrato } from "@/features/contratos/actions";
-import { gerarCobrancas } from "@/features/contratos/services/cobrancas";
+import { calcularDataFim } from "@/features/contratos/services/cobrancas";
+import { cronogramaInicial } from "@/features/contratos/services/renovacao";
 import { parseISODate, startOfMonth, toISODate, today } from "@/lib/dates";
 import { FINALIDADE, INDICE_REAJUSTE, options, TIPO_GARANTIA } from "@/lib/labels";
 import { formatBRL, sum } from "@/lib/money";
@@ -98,6 +99,7 @@ export function ContratoWizard({
       numeroOriginal: "",
       primeiraCobranca: "",
       reajustesAnteriores: 0,
+      jaEncerrado: false,
       imovelId: "",
       finalidade: "RESIDENCIAL",
       locatarioId: "",
@@ -125,20 +127,28 @@ export function ContratoWizard({
   const inputArquivo = React.useRef<HTMLInputElement>(null);
   const valores = useWatch({ control: form.control });
 
+  const fimDoPrazo = React.useMemo(() => {
+    const dataInicio = parseISODate(valores.dataInicio);
+    return dataInicio && valores.prazoMeses ? calcularDataFim(dataInicio, valores.prazoMeses) : null;
+  }, [valores.dataInicio, valores.prazoMeses]);
+  const prazoPassou = existente && fimDoPrazo != null && fimDoPrazo < today();
+
   const preview = React.useMemo(() => {
     const dataInicio = parseISODate(valores.dataInicio);
     if (!dataInicio || !valores.valorAluguel || !valores.prazoMeses) return null;
-    const todas = gerarCobrancas({
+    const antigo = valores.origem === "EXISTENTE";
+    const encerrado = antigo && valores.jaEncerrado && calcularDataFim(dataInicio, valores.prazoMeses) < today();
+    return cronogramaInicial({
       dataInicio,
       prazoMeses: valores.prazoMeses,
       diaVencimento: valores.diaVencimento ?? 10,
       valorAluguel: valores.valorAluguel,
       valorEncargos: sum((valores.encargos ?? []).map((e) => e?.valor)),
       aluguelAntecipado: valores.aluguelAntecipado ?? false,
+      ativo: !encerrado,
+      primeiraCompetencia: antigo ? startOfMonth(parseISODate(valores.primeiraCobranca) ?? today()) : null,
+      hoje: today(),
     });
-    if (valores.origem !== "EXISTENTE") return todas;
-    const desde = startOfMonth(parseISODate(valores.primeiraCobranca) ?? today());
-    return todas.filter((c) => c.competencia >= desde);
   }, [valores]);
 
   async function avancar() {
@@ -458,6 +468,26 @@ export function ContratoWizard({
                       {(field) => <Input {...field} />}
                     </FormField>
                   </FieldGroup>
+                  {prazoPassou && (
+                    <div className="space-y-2 rounded-lg border bg-background p-3 text-sm">
+                      <p>
+                        O prazo desse contrato <strong>já passou</strong>. Ele entra <strong>ativo, por prazo indeterminado</strong>:
+                        as cobranças continuam todo mês até alguém encerrar.
+                      </p>
+                      <FormField control={form.control} name="jaEncerrado">
+                        {(field) => (
+                          <label className="flex items-start gap-2">
+                            <Checkbox
+                              className="mt-0.5"
+                              checked={field.value}
+                              onCheckedChange={(c) => field.onChange(c === true)}
+                            />
+                            <span>O inquilino já saiu: cadastrar só como histórico (contrato encerrado).</span>
+                          </label>
+                        )}
+                      </FormField>
+                    </div>
+                  )}
                 </div>
               )}
 

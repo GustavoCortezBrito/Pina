@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/empty";
 import { StatusContrato } from "@/generated/prisma/enums";
 import { listarContratos } from "@/features/contratos/queries";
+import { prazoIndeterminado } from "@/features/contratos/services/renovacao";
 import { formatDate } from "@/lib/dates";
 import { formatNumeroContrato } from "@/lib/format";
 import { options, PAPEL_CONTRATO, STATUS_CONTRATO } from "@/lib/labels";
@@ -156,9 +157,9 @@ export default async function ContratosPage(props: PageProps<"/contratos">) {
                           <p className="text-xs text-muted-foreground">por mês</p>
                         </div>
                         <p className="text-right text-xs text-muted-foreground">
-                          até
+                          {prazoIndeterminado(contrato) ? "prazo" : "até"}
                           <br />
-                          {formatDate(contrato.dataFim)}
+                          {prazoIndeterminado(contrato) ? "indeterminado" : formatDate(contrato.dataFim)}
                         </p>
                       </div>
                     </CardContent>

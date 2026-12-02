@@ -10,6 +10,7 @@ import Link from "next/link";
 import { CardOverlayLink } from "@/components/shared/imovel-link";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ContratoPreviewDialog } from "@/features/contratos/components/contrato-preview-dialog";
+import { prazoIndeterminado } from "@/features/contratos/services/renovacao";
 import { Card } from "@/components/ui/card";
 import { formatDate, today } from "@/lib/dates";
 import { formatNumeroContrato } from "@/lib/format";
@@ -35,6 +36,7 @@ export function AbaContratos({ contratos }: { contratos: ImovelDetalhe["contrato
       {contratos.map((contrato, index) => {
         const status = STATUS_CONTRATO[contrato.status];
         const ativo = contrato.status === "ATIVO";
+        const indeterminado = prazoIndeterminado(contrato);
         const pct = progresso(contrato.dataInicio, contrato.dataFim);
         const numero = formatNumeroContrato(contrato.numero);
 
@@ -70,12 +72,15 @@ export function AbaContratos({ contratos }: { contratos: ImovelDetalhe["contrato
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-sm">
                   <span className="font-medium">
-                    {formatDate(contrato.dataInicio)} <span className="text-muted-foreground">até</span>{" "}
-                    {formatDate(contrato.dataFim)}
+                    {formatDate(contrato.dataInicio)}{" "}
+                    <span className="text-muted-foreground">{indeterminado ? "· prazo indeterminado" : "até"}</span>
+                    {indeterminado ? null : ` ${formatDate(contrato.dataFim)}`}
                   </span>
-                  {ativo && <span className="text-xs font-semibold text-muted-foreground tabular-nums">{pct}% do prazo</span>}
+                  {ativo && !indeterminado && (
+                    <span className="text-xs font-semibold text-muted-foreground tabular-nums">{pct}% do prazo</span>
+                  )}
                 </div>
-                {ativo && (
+                {ativo && !indeterminado && (
                   <div className="h-2 overflow-hidden rounded-full bg-muted">
                     <div
                       className="h-full origin-left animate-grow-x rounded-full bg-gradient-to-r from-primary to-brand-deep"

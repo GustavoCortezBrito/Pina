@@ -138,7 +138,6 @@ export async function reajustesProximos(dias = 30) {
     select: {
       id: true,
       dataInicio: true,
-      dataFim: true,
       indiceReajuste: true,
       reajustesAnteriores: true,
       imovel: { select: { codigo: true } },
@@ -155,7 +154,6 @@ export async function reajustesProximos(dias = 30) {
       indice: c.indiceReajuste,
       data: proximoReajuste({
         dataInicio: c.dataInicio,
-        dataFim: c.dataFim,
         indice: c.indiceReajuste,
         reajustesAplicados: c._count.reajustes + c.reajustesAnteriores,
       }),

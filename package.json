@@ -26,6 +26,7 @@
     "predb:studio": "node scripts/db.mjs start",
     "db:studio": "prisma studio",
     "usuario:criar": "tsx scripts/criar-usuario.ts",
+    "rotina": "tsx scripts/rotina-diaria.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

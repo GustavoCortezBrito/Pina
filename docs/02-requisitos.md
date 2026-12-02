@@ -53,7 +53,7 @@ Prioridade: **P1** = MVP, **P2** = logo após o MVP, **P3** = futuro.
 | RF-36 | Anexar o contrato assinado (PDF escaneado) | P1 |
 | RF-37 | **Reajuste**: registrar o percentual aplicado, a data e o novo valor. As cobranças futuras são recalculadas | P1 |
 | RF-38 | **Rescisão**: data, motivo, cálculo sugerido da multa proporcional, cancelamento das cobranças futuras | P1 |
-| RF-39 | **Renovação**: cria um novo contrato ligado ao anterior | P2 |
+| RF-39 | **Prazo indeterminado (renovação automática)**: terminado o prazo assinado, o contrato segue `ATIVO`, nas mesmas condições, e as cobranças são geradas mês a mês até alguém encerrar. Encerramento e rescisão são só manuais; sair depois do prazo não gera multa (aviso de 30 dias entre as partes). Contrato antigo já vencido é cadastrado como ativo, salvo se quem cadastra disser que o inquilino já saiu | P1 |
 | RF-40 | Vistorias de entrada e saída: data, responsável, observações, fotos e PDF | P2 |
 | RF-41 | Busca automática do índice acumulado (IGP-M/IPCA) via API do Banco Central (SGS) | P3 |
 

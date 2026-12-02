@@ -37,6 +37,7 @@ import { EncerrarDialog } from "@/features/contratos/components/encerrar-dialog"
 import { ExcluirContrato } from "@/features/contratos/components/excluir-contrato";
 import { ReajusteDialog } from "@/features/contratos/components/reajuste-dialog";
 import { obterContrato } from "@/features/contratos/queries";
+import { prazoIndeterminado } from "@/features/contratos/services/renovacao";
 import { statusEfetivo } from "@/features/financeiro/services/encargos";
 import { formatDate, formatMonth } from "@/lib/dates";
 import { formatNumeroContrato } from "@/lib/format";
@@ -67,6 +68,7 @@ export default async function ContratoDetalhePage(props: PageProps<"/contratos/[
 
   const status = STATUS_CONTRATO[contrato.status];
   const hoje = today();
+  const indeterminado = prazoIndeterminado(contrato, hoje);
   // Modelo "por arquivo" (sem conteúdo em texto): baixa o arquivo enviado em vez de gerar o PDF.
   const arquivoDoModelo = contrato.modelo?.conteudo == null ? contrato.modelo?.arquivos[0] : undefined;
 
@@ -104,7 +106,6 @@ export default async function ContratoDetalhePage(props: PageProps<"/contratos/[
                   valorAtual={contrato.valorAluguel}
                   indiceReajuste={contrato.indiceReajuste}
                   dataInicio={contrato.dataInicio}
-                  dataFim={contrato.dataFim}
                   reajustesAplicados={contrato.reajustes.length + contrato.reajustesAnteriores}
                 />
                 <EncerrarDialog
@@ -141,7 +142,13 @@ export default async function ContratoDetalhePage(props: PageProps<"/contratos/[
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { icon: CalendarRangeIcon, rotulo: "Período", valor: `${formatDate(contrato.dataInicio)} – ${formatDate(contrato.dataFim)}` },
+          {
+            icon: CalendarRangeIcon,
+            rotulo: "Período",
+            valor: indeterminado
+              ? `Desde ${formatDate(contrato.dataInicio)} · prazo indeterminado`
+              : `${formatDate(contrato.dataInicio)} – ${formatDate(contrato.dataFim)}`,
+          },
           { icon: BanknoteIcon, rotulo: "Aluguel", valor: `${formatBRL(contrato.valorAluguel)}/mês`, destaque: true },
           { icon: CalendarClockIcon, rotulo: "Vencimento", valor: `Todo dia ${contrato.diaVencimento}` },
           { icon: TrendingUpIcon, rotulo: "Reajuste", valor: INDICE_REAJUSTE[contrato.indiceReajuste] },
@@ -179,6 +186,14 @@ export default async function ContratoDetalhePage(props: PageProps<"/contratos/[
           <ShieldCheckIcon /> Garantia: {TIPO_GARANTIA[contrato.garantia]}
         </Badge>
       </div>
+
+      {indeterminado && (
+        <p className="rounded-xl border border-info/30 bg-info/10 p-3 text-sm">
+          O prazo assinado terminou em <strong>{formatDate(contrato.dataFim)}</strong> e o contrato segue por{" "}
+          <strong>prazo indeterminado</strong>: as cobranças continuam todo mês. Ele só termina quando alguém clicar em
+          “Encerrar / rescindir” e informar a data da saída (sem multa, com aviso de 30 dias entre as partes).
+        </p>
+      )}
 
       <Tabs defaultValue="contrato">
         <TabsList>

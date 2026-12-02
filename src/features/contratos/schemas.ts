@@ -16,6 +16,8 @@ export const contratoSchema = z.object({
   /** Só para contrato existente: primeira competência a cobrar pelo sistema (meses anteriores ficam de fora). */
   primeiraCobranca: dataISOOpcional,
   reajustesAnteriores: z.number().int().min(0).max(30),
+  /** Contrato existente que já passou do prazo e o inquilino saiu: entra só como histórico (encerrado). */
+  jaEncerrado: z.boolean(),
   imovelId: z.string().min(1, "Selecione um imóvel."),
   finalidade: z.enum(Finalidade),
 

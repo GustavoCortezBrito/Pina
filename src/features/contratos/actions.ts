@@ -1,8 +1,9 @@
 "use server";
 
 import { z } from "zod";
-import { calcularDataFim, gerarCobrancas } from "@/features/contratos/services/cobrancas";
+import { calcularDataFim } from "@/features/contratos/services/cobrancas";
 import { calcularNovoValor, proximoReajuste, recalcularCobranca } from "@/features/contratos/services/reajuste";
+import { cronogramaInicial } from "@/features/contratos/services/renovacao";
 import { calcularMultaRescisoria, isRescisao } from "@/features/contratos/services/rescisao";
 import { runAction } from "@/lib/action";
 import { audit } from "@/lib/audit";
@@ -37,9 +38,10 @@ export async function criarContrato(input: unknown) {
       if (!imovel) throw new AppError("Imóvel não encontrado.");
 
       const existente = dados.origem === "EXISTENTE";
-      // Contrato antigo que já terminou entra só como histórico (encerrado), sem ocupar o imóvel.
-      const jaTerminou = existente && calcularDataFim(dataInicio, dados.prazoMeses) < today();
-      const status = jaTerminou ? ("ENCERRADO" as const) : ("ATIVO" as const);
+      const dataFim = calcularDataFim(dataInicio, dados.prazoMeses);
+      // Um contrato só termina quando alguém o encerra. O antigo que já passou do prazo entra ativo, por prazo
+      // indeterminado; só vira histórico se quem cadastra disser que o inquilino já saiu.
+      const status = existente && dados.jaEncerrado && dataFim < today() ? ("ENCERRADO" as const) : ("ATIVO" as const);
 
       const ativoExistente = await db.contrato.findFirst({
         where: { imovelId: dados.imovelId, status: "ATIVO" },
@@ -49,20 +51,22 @@ export async function criarContrato(input: unknown) {
         throw new AppError(`Este imóvel já tem o contrato nº ${ativoExistente.numero} ativo.`);
       }
 
-      const dataFim = calcularDataFim(dataInicio, dados.prazoMeses);
       const encargos = dados.encargos.filter((e) => e.descricao.trim() && e.valor > 0);
       const valorEncargos = sum(encargos.map((e) => e.valor));
       const primeiraCompetencia = existente
         ? startOfMonth(parseISODate(dados.primeiraCobranca) ?? today())
         : null;
-      const cobrancasPrevistas = gerarCobrancas({
+      const cobrancasPrevistas = cronogramaInicial({
         dataInicio,
         prazoMeses: dados.prazoMeses,
         diaVencimento: dados.diaVencimento,
         valorAluguel: dados.valorAluguel,
         valorEncargos,
         aluguelAntecipado: dados.aluguelAntecipado,
-      }).filter((c) => !primeiraCompetencia || c.competencia >= primeiraCompetencia);
+        ativo: status === "ATIVO",
+        primeiraCompetencia,
+        hoje: today(),
+      });
 
       const modeloPadrao = await db.modeloContrato.findFirst({
         where: { finalidade: dados.finalidade, padrao: true, ativo: true },
@@ -144,7 +148,6 @@ export async function aplicarReajuste(input: unknown) {
       const competenciaInicio =
         proximoReajuste({
           dataInicio: contrato.dataInicio,
-          dataFim: contrato.dataFim,
           indice: contrato.indiceReajuste,
           reajustesAplicados: contrato.reajustes.length + contrato.reajustesAnteriores,
         }) ?? dataAplicacao;

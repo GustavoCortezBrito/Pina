@@ -284,14 +284,14 @@ export default async function DashboardPage(props: PageProps<"/painel">) {
         </SecaoCard>
 
         <SecaoCard
-          titulo="Contratos vencendo (60 dias)"
+          titulo="Fim do prazo (60 dias)"
           icon={FileWarningIcon}
           cor="bg-info/14 text-info"
           contagem={contratosVencendo.length}
           delay={280}
         >
           {contratosVencendo.length === 0 ? (
-            <ListaVazia>Nenhum contrato vencendo.</ListaVazia>
+            <ListaVazia>Nenhum contrato perto do fim do prazo.</ListaVazia>
           ) : (
             contratosVencendo.map((item) => (
               <Link key={item.id} href={`/contratos/${item.id}`} className={LINHA}>
@@ -299,7 +299,7 @@ export default async function DashboardPage(props: PageProps<"/painel">) {
                   <p className="truncate font-medium">
                     {item.imovel} · {item.inquilino}
                   </p>
-                  <p className="text-xs text-muted-foreground">Encerra em {formatDate(item.dataFim)}</p>
+                  <p className="text-xs text-muted-foreground">Prazo termina em {formatDate(item.dataFim)} · depois segue sem prazo</p>
                 </div>
                 <ChevronRightIcon className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
               </Link>

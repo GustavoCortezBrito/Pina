@@ -297,6 +297,8 @@ model Contrato {
 
   dataInicio        DateTime @db.Date
   prazoMeses        Int      @default(30)
+  // dataFim é o fim do prazo assinado e não muda. Passado ele, o contrato segue ATIVO por prazo indeterminado
+  // (cobranças mês a mês, ver features/contratos/services/renovacao.ts) até alguém encerrar manualmente.
   dataFim           DateTime @db.Date
   valorAluguel      Int // centavos — valor vigente (após reajustes)
   valorInicial      Int // centavos

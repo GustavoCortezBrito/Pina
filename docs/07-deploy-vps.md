@@ -139,6 +139,21 @@ ssh deploy@IP
 
 O script faz `git pull`, `npm ci`, migrações, build e reinicia o serviço, então exige que `/opt/pinasystem` seja um clone git com acesso ao repositório (no GitHub privado, use uma *deploy key* só de leitura). Se o código foi enviado com `git archive` (7.4), repita o envio e rode `npm ci`, `npx prisma migrate deploy`, o build e `sudo systemctl restart pinasystem` à mão. Ver logs: `journalctl -u pinasystem -f`.
 
+## 7.6.1 Rotina diária (cobranças do prazo indeterminado)
+
+Terminado o prazo assinado, o contrato continua ativo e as cobranças precisam seguir. Todo dia a rotina (`npm run rotina`) deixa cada contrato ativo nessa situação com cobranças até o **fim do mês que vem**: completa o último mês se o prazo acabava no meio dele e cria os meses que faltam (inclusive os atrasados, se o servidor ficou parado). Nunca muda status. **Sem essa rotina as cobranças param no mês seguinte.** Pode rodar quantas vezes quiser.
+
+```bash
+# todo dia às 03:15, como usuário deploy (depois do deploy, com o build feito):
+echo '15 3 * * * deploy cd /opt/pinasystem && /usr/bin/npm run rotina >> /var/log/pina-rotina.log 2>&1' | sudo tee /etc/cron.d/pinasystem-rotina
+sudo touch /var/log/pina-rotina.log && sudo chown deploy /var/log/pina-rotina.log
+
+# rode uma vez logo depois do deploy (imprime uma linha JSON com o que foi gerado):
+sudo -u deploy bash -c 'cd /opt/pinasystem && npm run rotina'
+```
+
+Na saída, `ultimoMesJaPago: true` indica um contrato cujo último mês proporcional já tinha sido pago: ele não é alterado sozinho (acerte a diferença à mão, se for o caso). Código de saída 1 = algum contrato falhou (veja o log).
+
 ## 7.7 Backups
 
 `deploy/backup.sh` gera o dump do banco e um `.tar.gz` das fotos/documentos e apaga o que tem mais de 30 dias:

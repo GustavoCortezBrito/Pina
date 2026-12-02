@@ -69,10 +69,11 @@ describe("reajuste", () => {
   });
 
   it("calcula a data do próximo reajuste", () => {
-    const params = { dataInicio: utcDate(2026, 9, 15), dataFim: utcDate(2029, 3, 14), indice: "IGPM" as const };
+    const params = { dataInicio: utcDate(2026, 9, 15), indice: "IGPM" as const };
     expect(toISODate(proximoReajuste({ ...params, reajustesAplicados: 0 })!)).toBe("2027-09-15");
     expect(toISODate(proximoReajuste({ ...params, reajustesAplicados: 1 })!)).toBe("2028-09-15");
-    expect(proximoReajuste({ ...params, reajustesAplicados: 2 })).toBeNull();
+    // Continua depois do prazo assinado (prazo indeterminado).
+    expect(toISODate(proximoReajuste({ ...params, reajustesAplicados: 2 })!)).toBe("2029-09-15");
     expect(proximoReajuste({ ...params, indice: "NENHUM", reajustesAplicados: 0 })).toBeNull();
   });
 

@@ -29,21 +29,19 @@ export function ReajusteDialog({
   valorAtual,
   indiceReajuste,
   dataInicio,
-  dataFim,
   reajustesAplicados,
 }: {
   contratoId: string;
   valorAtual: number;
   indiceReajuste: IndiceReajuste;
   dataInicio: Date;
-  dataFim: Date;
   reajustesAplicados: number;
 }) {
   const { pending, run } = useAction();
   const [aberto, setAberto] = React.useState(false);
   const sugestao = React.useMemo(
-    () => proximoReajuste({ dataInicio, dataFim, indice: indiceReajuste, reajustesAplicados }) ?? today(),
-    [dataInicio, dataFim, indiceReajuste, reajustesAplicados],
+    () => proximoReajuste({ dataInicio, indice: indiceReajuste, reajustesAplicados }) ?? today(),
+    [dataInicio, indiceReajuste, reajustesAplicados],
   );
   const [dataAplicacao, setDataAplicacao] = React.useState(toISODate(sugestao));
   const [percentual, setPercentual] = React.useState<number | null>(null);

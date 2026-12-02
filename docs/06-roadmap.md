@@ -58,7 +58,7 @@ As estimativas consideram **um desenvolvedor em meio período**. Cada fase termi
 - [ ] Gráfico de receita × despesa
 - [ ] Manutenções (chamados)
 - [ ] Vistorias com fotos
-- [ ] Renovação de contrato
+- [x] Prazo indeterminado depois do fim do contrato (rotina diária, ver docs/07 7.6.1)
 - [ ] Log de auditoria com tela de consulta
 - [ ] PWA (instalar no celular)
 

@@ -23,6 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ContratoPreviewDialog } from "@/features/contratos/components/contrato-preview-dialog";
 import { excluirPessoa } from "@/features/pessoas/actions";
 import { obterPessoa } from "@/features/pessoas/queries";
+import { prazoIndeterminado } from "@/features/contratos/services/renovacao";
 import { formatDate } from "@/lib/dates";
 import { formatDocumento, formatEndereco, formatNumeroContrato, formatPhone, whatsappLink } from "@/lib/format";
 import {
@@ -213,7 +214,7 @@ export default async function PessoaDetalhePage(props: PageProps<"/pessoas/[id]"
                   </div>
                   <p className="text-sm text-muted-foreground">
                     <strong className="text-foreground">{PAPEL_CONTRATO[parte.papel]}</strong> · {formatDate(parte.contrato.dataInicio)}{" "}
-                    até {formatDate(parte.contrato.dataFim)}
+                    {prazoIndeterminado(parte.contrato) ? "· prazo indeterminado" : `até ${formatDate(parte.contrato.dataFim)}`}
                   </p>
                   <div className="flex flex-wrap items-center gap-2 border-t pt-3">
                     <ContratoPreviewDialog contratoId={parte.contrato.id} rotulo="Visualizar contrato" variant="default" />
