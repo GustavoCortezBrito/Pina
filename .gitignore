@@ -57,3 +57,7 @@ Modelo_Contrato*.docx
 /scripts/prospeccao/**/*.json
 __pycache__/
 *.pyc
+
+# Audios de pedidos do cliente: nunca vao para o repositorio
+*.ogg
+*.opus

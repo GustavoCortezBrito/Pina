@@ -118,6 +118,7 @@ export const FORMA_PAGAMENTO: Record<FormaPagamento, string> = {
   DINHEIRO: "Dinheiro",
   TRANSFERENCIA: "Transferência",
   BOLETO: "Boleto",
+  CHEQUE: "Cheque",
   CARTAO: "Cartão",
   OUTRO: "Outro",
 };

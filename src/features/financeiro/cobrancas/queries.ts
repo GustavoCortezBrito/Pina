@@ -49,7 +49,10 @@ export async function listarCobrancas(filtros: FiltrosCobranca) {
             },
           },
         },
-        pagamentos: { select: { valorPrincipal: true } },
+        pagamentos: {
+          select: { valorPrincipal: true, valorPago: true, forma: true, contaDeposito: true },
+          orderBy: { criadoEm: "desc" },
+        },
       },
       skip: (page - 1) * COBRANCAS_POR_PAGINA,
       take: COBRANCAS_POR_PAGINA,

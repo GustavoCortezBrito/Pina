@@ -48,6 +48,7 @@ export function ReceberDialog({
   const [aberto, setAberto] = React.useState(false);
   const [dataPagamento, setDataPagamento] = React.useState(toISODate(today()));
   const [forma, setForma] = React.useState("PIX");
+  const [contaDeposito, setContaDeposito] = React.useState("");
   const [concluido, setConcluido] = React.useState(false);
 
   const encargos = React.useMemo(() => {
@@ -63,7 +64,7 @@ export function ReceberDialog({
   }
 
   async function confirmar() {
-    await run(() => registrarPagamento({ cobrancaId, dataPagamento, forma }), {
+    await run(() => registrarPagamento({ cobrancaId, dataPagamento, forma, contaDeposito }), {
       onSuccess: () => setConcluido(true),
     });
   }
@@ -129,6 +130,18 @@ export function ReceberDialog({
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="conta-deposito">Conta em que foi depositado</Label>
+                <Input
+                  id="conta-deposito"
+                  value={contaDeposito}
+                  onChange={(event) => setContaDeposito(event.target.value)}
+                  placeholder="Ex.: Sicoob, conta do Rafael (opcional)"
+                  maxLength={100}
+                  autoComplete="off"
+                />
               </div>
 
               <div className="space-y-1.5 rounded-lg border p-3 text-sm">

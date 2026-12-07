@@ -13,7 +13,8 @@ import { getSettings } from "@/lib/settings";
 const registrarPagamentoSchema = z.object({
   cobrancaId: z.string().min(1),
   dataPagamento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  forma: z.enum(["PIX", "DINHEIRO", "TRANSFERENCIA", "BOLETO", "CARTAO", "OUTRO"]),
+  forma: z.enum(["PIX", "DINHEIRO", "TRANSFERENCIA", "BOLETO", "CHEQUE", "CARTAO", "OUTRO"]),
+  contaDeposito: z.string().trim().max(100, "No máximo 100 caracteres.").optional(),
   observacao: z.string().trim().max(300).optional(),
 });
 
@@ -57,6 +58,7 @@ export async function registrarPagamento(input: unknown) {
             valorJuros: encargos.juros,
             valorPago: saldo + encargos.multa + encargos.juros,
             forma: dados.forma,
+            contaDeposito: dados.contaDeposito || null,
             observacao: dados.observacao,
             registradoPorId: user.id,
           },

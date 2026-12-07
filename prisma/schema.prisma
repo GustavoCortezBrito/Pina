@@ -408,6 +408,7 @@ enum FormaPagamento {
   DINHEIRO
   TRANSFERENCIA
   BOLETO
+  CHEQUE
   CARTAO
   OUTRO
 }
@@ -447,6 +448,7 @@ model Pagamento {
   valorDesconto  Int            @default(0)
   valorPago      Int // centavos = principal + multa + juros − desconto (negativo em estorno)
   forma          FormaPagamento
+  contaDeposito  String? // em que conta o dinheiro entrou (texto livre)
   observacao     String?
   motivoAjuste   String? // obrigatório quando encargos são alterados ou há desconto
 

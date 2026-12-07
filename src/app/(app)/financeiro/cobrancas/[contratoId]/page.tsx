@@ -13,7 +13,7 @@ import { obterContrato } from "@/features/contratos/queries";
 import { ReceberDialog } from "@/features/financeiro/cobrancas/components/receber-dialog";
 import { listarCobrancas } from "@/features/financeiro/cobrancas/queries";
 import { formatDate, formatMonth } from "@/lib/dates";
-import { options, STATUS_COBRANCA } from "@/lib/labels";
+import { FORMA_PAGAMENTO, options, STATUS_COBRANCA } from "@/lib/labels";
 import { formatBRL } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
 import { TONE_CARD, TONE_ICON, TONE_TEXT } from "@/lib/tones";
@@ -79,6 +79,7 @@ export default async function CobrancasDoContratoPage(props: PageProps<"/finance
             {itens.map((cobranca, index) => {
               const status = STATUS_COBRANCA[cobranca.statusEfetivo];
               const podeReceber = cobranca.statusEfetivo !== "PAGO" && cobranca.statusEfetivo !== "CANCELADO";
+              const ultimoPagamento = cobranca.pagamentos.find((p) => p.valorPago > 0);
               return (
                 <Card
                   key={cobranca.id}
@@ -106,6 +107,12 @@ export default async function CobrancasDoContratoPage(props: PageProps<"/finance
                         <CalendarIcon className="size-3.5" />
                         Vence em {formatDate(cobranca.vencimento)}
                       </p>
+                      {cobranca.statusEfetivo === "PAGO" && ultimoPagamento && (
+                        <p className="text-xs break-words text-muted-foreground">
+                          {FORMA_PAGAMENTO[ultimoPagamento.forma]}
+                          {ultimoPagamento.contaDeposito ? ` · ${ultimoPagamento.contaDeposito}` : ""}
+                        </p>
+                      )}
                     </div>
 
                     <div className="border-t pt-3">

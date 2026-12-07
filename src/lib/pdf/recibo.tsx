@@ -3,6 +3,7 @@ import { LogoPdf } from "./logo";
 import { formatDate, formatDateLong } from "@/lib/dates";
 import { formatDocumento } from "@/lib/format";
 import { valorPorExtenso } from "@/lib/extenso";
+import { FORMA_PAGAMENTO } from "@/lib/labels";
 import { formatBRL } from "@/lib/money";
 import type { Locador } from "@/features/configuracoes/schemas";
 
@@ -38,15 +39,6 @@ export type ReciboData = {
   valorJuros: number;
   valorPago: number;
   forma: string;
-};
-
-const FORMA_LABEL: Record<string, string> = {
-  PIX: "Pix",
-  DINHEIRO: "Dinheiro",
-  TRANSFERENCIA: "Transferência bancária",
-  BOLETO: "Boleto",
-  CARTAO: "Cartão",
-  OUTRO: "Outro",
 };
 
 export function ReciboDocument({ data }: { data: ReciboData }) {
@@ -95,7 +87,7 @@ export function ReciboDocument({ data }: { data: ReciboData }) {
           )}
           <View style={styles.row}>
             <Text style={styles.label}>Forma de pagamento</Text>
-            <Text style={styles.value}>{FORMA_LABEL[data.forma] ?? data.forma}</Text>
+            <Text style={styles.value}>{FORMA_PAGAMENTO[data.forma as keyof typeof FORMA_PAGAMENTO] ?? data.forma}</Text>
           </View>
           <View style={styles.row}>
             <Text style={styles.label}>Data do pagamento</Text>
